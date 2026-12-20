@@ -1,0 +1,62 @@
+- name: Test my hosts
+  hosts: myhosts
+  tasks:
+    - name: Ping my hosts
+      ansible.builtin.ping:
+
+    - name: Print message
+      ansible.builtin.debug:
+        msg: Hello world
+- name: Install packages
+  hosts: myhosts
+  tasks:
+    - name: Install pacman pkgs
+      community.general.pacman:
+        name:    
+          - which
+          - rsync
+          - bat
+          - alacritty
+          - swayidle 
+          - swaylock
+          - polkit-gnome
+          - grim
+          - slurp
+          - xdg-desktop-portal
+          - xdg-desktop-portal-gtk
+          - xdg-desktop-portal-wlr
+          - fcitx5-im
+          - fcitx5-rime
+          - vim
+          - emacs-wayland
+          - git 
+          - base-devel
+          - gcc
+          - gdb 
+          - cmake
+          - make
+          - man
+          - rustup
+          - ttf-jetbrains-mono
+          - ttf-jetbrains-mono-nerd
+          - ttf-iosevka-nerd
+          - fastfetch
+          - btop
+          - rocm-smi-lib
+          - openssh
+          - firewalld
+          - greetd
+          - greetd-tuigreet
+          - libnotify
+          - mako
+          - stow
+          - flatpak
+          - ripgrep
+          - sops
+          - age
+          - man-pages
+          - distrobox
+          - docker
+          - podman
+        state: present
+  
