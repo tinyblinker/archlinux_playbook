@@ -111,3 +111,32 @@
           - stow
           - "--dir={{ dotfiles_dir }}"
           - "--target={{ ansible_facts['env']['HOME'] }}"
+          - "--verbose=1"
+          - "{{ item }}"
+      loop: "{{ stow_user_package }}"
+      register: stow_user
+      changed_when: "'LINK:' in stow_user.stdout"
+      
+    - name: Check /etc/greetd exist files before Linking
+      ansible.builtin.stat:
+        path: /etc/greetd
+      register: greetd_stat
+      
+    - name: Remove real /etc/greetd so stow can replace it with a symlink
+      ansible.builtin.file:
+        path: /etc/greetd
+        state: absent
+      when: greetd_stat.stat.exist and not greetd_stat.stat.islnk
+      become: true
+      
+    - name: Stow system configs into /
+      ansible.builtin.command:
+        angv:
+          - stow
+          - "--dir={{ dotfiles_dir }}"
+          - "--target=/"
+          - "--verbose=1"
+          - greetd
+      become: true
+      register: stow_sys
+      changed_when: "'LINK:' in stow_sys.stdout"
