@@ -7,11 +7,24 @@
     - name: Print message
       ansible.builtin.debug:
         msg: Hello world
+
+- name: All hosts up-to-date
+  hosts: myhosts
+  become: true
+
+  tasks:
+    - name: Full system upgrade
+      community.general.pacman:
+        update_cache: true
+        upgrade: true
+
 - name: Install packages
   hosts: myhosts
+  become: true
   tasks:
-    - name: Install pacman pkgs
+    - name: Install my packages
       community.general.pacman:
+        state: present
         name:    
           - which
           - rsync
@@ -58,5 +71,43 @@
           - distrobox
           - docker
           - podman
+
+- name: Deploy dotfiles with GNU stow
+  hosts: myhosts
+  vars:  
+    dotfiles_dir: "{{ ansible_facts['env']['HOME'] }}/sway_dotfiles"
+    machine: hp_laptop
+    stow_user_package:
+      - sway
+      - waybar
+      - systemd
+      - alacritty
+      - systemd_user_environment
+      - fuzzel
+      - swaync
+      - rime
+      - bash
+
+  tasks:
+    - name: Ensure GNU stow is installed
+      community.general.pacman:
+        name: stow
         state: present
-  
+      become: true
+      
+    - name: Select machine-specific sway/alacritty packages
+      ansible.builtin.file:
+        src: "{{ item }}"
+        dest: "{{ dotfiles_dir }}/{{ item.split('_')[0] }}"
+        state: link
+        force: true
+      loop:
+        - "sway_{{ machine }}"
+        - "alacritty_{{ machine }}"
+        
+    - name: Stow User configs
+      ansible.builtin.command:
+        argv:
+          - stow
+          - "--dir={{ dotfiles_dir }}"
+          - "--target={{ ansible_facts['env']['HOME'] }}"
