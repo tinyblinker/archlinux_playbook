@@ -1,14 +1,12 @@
 # Local Ansible Vault password
-/.vault-pass
+/ansible/.vault-pass
 
 # Generated selected machine profiles
-/sway/.config/sway/machine.conf
-/alacritty/.config/alacritty/machine.toml
+/stow/sway/.config/sway/machine.conf
+/stow/alacritty/.config/alacritty/machine.toml
 
 # Systemd user enablement links
-/systemd/.config/systemd/user/sway-session.target.wants/
+/stow/systemd/.config/systemd/user/sway-session.target.wants/
 
-# Runtime/secret files
+# Runtime files
 /pkgs/
-/mihomo/age-key.txt
-/mihomo/etc/

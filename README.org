@@ -10,25 +10,28 @@ Hi there, it's tinyblinker here. That codes are as the most powerful docs!
 - Ansible
 - sudo
 - Internet
-- Keep =.vault-pass= in the repo folder
+- Keep =ansible/.vault-pass= in the repo
 
 * Deploy
 
-Default machine:
+Run from the ansible folder:
 
 #+begin_src sh
+cd ansible
 ansible-playbook -i inventory.ini playbook.yaml
 #+end_src
 
 Mini PC:
 
 #+begin_src sh
+cd ansible
 ansible-playbook -i inventory.ini playbook.yaml -e machine=mini_pc
 #+end_src
 
 * Validate
 
 #+begin_src sh
+cd ansible
 ansible-playbook -i inventory.ini playbook.yaml --syntax-check
 git diff --check
 #+end_src
@@ -36,5 +39,6 @@ git diff --check
 * Edit Secrets
 
 #+begin_src sh
+cd ansible
 ansible-vault edit vars/mihomo_vault.yaml
 #+end_src

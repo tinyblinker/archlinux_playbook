@@ -10,6 +10,8 @@
 - name: Install and remove packages
   hosts: myhosts
   become: true
+  vars:
+    repo_dir: "{{ playbook_dir | dirname }}"
   vars_files:
     - vars/packages.yaml
   tasks:
@@ -27,7 +29,7 @@
 
     - name: Find local mihomo package
       ansible.builtin.find:
-        paths: "{{ playbook_dir }}/pkgs"
+        paths: "{{ repo_dir }}/pkgs"
         patterns: "mihomo-*.pkg.tar.zst"
       register: mihomo_pkg
       failed_when: false
@@ -41,7 +43,7 @@
 
     - name: Warn if local mihomo package is missing
       ansible.builtin.debug:
-        msg: "No mihomo package found in {{ playbook_dir }}/pkgs"
+        msg: "No mihomo package found in {{ repo_dir }}/pkgs"
       when: (mihomo_pkg.files | default([])) | length != 1
 
 - name: Enable system services
@@ -226,8 +228,6 @@
 - name: Configure mihomo
   hosts: myhosts
   become: true
-  vars:
-    dotfiles_dir: "{{ playbook_dir }}"
   tasks:
     - name: Check /etc/mihomo
       ansible.builtin.stat:
@@ -242,7 +242,7 @@
 
     - name: Load mihomo vault variables
       ansible.builtin.include_vars:
-        file: "{{ dotfiles_dir }}/vars/mihomo_vault.yaml"
+        file: "{{ playbook_dir }}/vars/mihomo_vault.yaml"
       no_log: true
 
     - name: Ensure /etc/mihomo directory exists
@@ -258,7 +258,7 @@
 
     - name: Deploy mihomo config
       ansible.builtin.template:
-        src: "{{ dotfiles_dir }}/mihomo/config.yaml.j2"
+        src: "{{ playbook_dir }}/templates/mihomo-config.yaml.j2"
         dest: /etc/mihomo/config.yaml
         owner: root
         group: root
@@ -288,7 +288,8 @@
 - name: Deploy dotfiles with GNU stow
   hosts: myhosts
   vars:
-    dotfiles_dir: "{{ playbook_dir }}"
+    repo_dir: "{{ playbook_dir | dirname }}"
+    dotfiles_dir: "{{ repo_dir }}/stow"
     machine: hp_laptop
     home_dir: "{{ ansible_facts['env']['HOME'] }}"
     stow_user_packages:
@@ -327,13 +328,13 @@
 
     - name: Deploy machine-specific sway config
       ansible.builtin.copy:
-        src: "{{ dotfiles_dir }}/machines/{{ machine }}/sway.conf"
+        src: "{{ playbook_dir }}/machines/{{ machine }}/sway.conf"
         dest: "{{ home_dir }}/.config/sway/machine.conf"
         mode: "0644"
 
     - name: Deploy machine-specific alacritty config
       ansible.builtin.copy:
-        src: "{{ dotfiles_dir }}/machines/{{ machine }}/alacritty.toml"
+        src: "{{ playbook_dir }}/machines/{{ machine }}/alacritty.toml"
         dest: "{{ home_dir }}/.config/alacritty/machine.toml"
         mode: "0644"
 
