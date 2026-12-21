@@ -10,77 +10,8 @@
 - name: Install and remove packages
   hosts: myhosts
   become: true
-  vars:
-    install_packages:
-      # Base tools
-      - which
-      - rsync
-      - bat
-      # Shell and terminal
-      - alacritty
-      # Sway desktop (sway ships swaybar and swaymsg)
-      - sway
-      - mako
-      - libnotify
-      - brightnessctl
-      - swayidle
-      - swaybg
-      - swaylock
-      - fuzzel
-      - polkit-gnome
-      - grim
-      - slurp
-      - wl-clipboard
-      - playerctl
-      - power-profiles-daemon
-      - wireplumber
-      - pipewire
-      - pipewire-pulse
-      - pipewire-audio
-      # XDG portals
-      - xdg-desktop-portal
-      - xdg-desktop-portal-gtk
-      - xdg-desktop-portal-wlr
-      # Input method
-      - fcitx5-im
-      - fcitx5-rime
-      # Editor and development
-      - vim
-      - emacs-wayland
-      - git
-      - base-devel
-      - gcc
-      - gdb
-      - make
-      - man
-      - man-pages
-      - rustup
-      # Fonts
-      - ttf-jetbrains-mono
-      - ttf-jetbrains-mono-nerd
-      - ttf-iosevka-nerd
-      # System tools
-      - fastfetch
-      - btop
-      - rocm-smi-lib
-      - openssh
-      - firefox
-      - firewalld
-      - snapper
-      # Login manager
-      - greetd
-      - greetd-tuigreet
-      # package manager
-      - nix
-      # Misc
-      - stow
-      - flatpak
-      - ripgrep
-      - sops
-      - age
-      - distrobox
-      - docker
-      - podman
+  vars_files:
+    - vars/packages.yaml
   tasks:
     - name: Install packages
       community.general.pacman:
@@ -90,14 +21,7 @@
     - name: Remove redundant packages
       community.general.pacman:
         state: absent
-        name:
-          - ly
-          - foot
-          - wmenu
-          - nano
-          - waybar
-          - swaync
-          - swayosd
+        name: "{{ remove_packages }}"
         extra_args: --recursive
         remove_nosave: true
 
@@ -124,7 +48,6 @@
   hosts: myhosts
   vars:
     dotfiles_dir: "{{ playbook_dir }}"
-    machine: hp_laptop
     home_dir: "{{ ansible_facts['env']['HOME'] }}"
     stow_user_packages:
       - sway
@@ -142,16 +65,6 @@
         state: present
       become: true
 
-    - name: Select machine-specific sway and alacritty packages
-      ansible.builtin.file:
-        src: "{{ item }}"
-        dest: "{{ dotfiles_dir }}/{{ item.split('_')[0] }}"
-        state: link
-        force: true
-      loop:
-        - "sway_{{ machine }}"
-        - "alacritty_{{ machine }}"
-
     - name: Stow user configs
       ansible.builtin.command:
         argv:
@@ -163,6 +76,13 @@
       loop: "{{ stow_user_packages }}"
       register: stow_user
       changed_when: "'LINK:' in stow_user.stdout"
+
+    - name: Show customization reminder
+      ansible.builtin.debug:
+        msg:
+          - "Sway and Alacritty use the same default config on every machine."
+          - "Please edit ~/.config/sway/config for wallpaper, output mode/scale, and touchpad settings."
+          - "Please edit ~/.config/alacritty/alacritty.toml if you need a different font size."
 
     - name: Check /etc/greetd before linking
       ansible.builtin.stat:

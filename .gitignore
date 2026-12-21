@@ -1,7 +1,3 @@
-# Machine-selected stow package symlinks
-/sway
-/alacritty
-
 # Systemd user enablement links
 /systemd/.config/systemd/user/sway-session.target.wants/
 
