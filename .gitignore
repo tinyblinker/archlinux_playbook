@@ -8,5 +8,8 @@
 # Systemd user enablement links
 /stow/systemd/.config/systemd/user/sway-session.target.wants/
 
+# Rendered mihomo config (contains secrets from Ansible Vault)
+/stow/mihomo/etc/mihomo/config.yaml
+
 # Runtime files
 /pkgs/
