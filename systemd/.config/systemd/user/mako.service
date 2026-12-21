@@ -1,10 +1,13 @@
 [Unit]
-Description=SwayOSD on-sreen display server
+Description=Mako notification daemon
 PartOf=sway-session.target
 After=sway-session.target
+
 [Service]
 Type=simple
-ExecStart=/usr/bin/swayosd-server
+ExecStart=/usr/bin/mako
+ExecReload=/usr/bin/makoctl reload
 Restart=on-failure
+
 [Install]
 WantedBy=sway-session.target

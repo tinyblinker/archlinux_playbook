@@ -19,7 +19,7 @@ font pango:JetbrainsMono Nerd Font Bold 14
 
 ### Output configuration
 #
-output * bg /home/shyweeds/Pictures/1.png fill
+output * bg ~/Pictures/1.png fill #282828
 output DP-1 mode 1920x1080@60Hz
 output DP-1 position 0 0
 output DP-1 scale 1.5
@@ -30,6 +30,7 @@ exec swayidle -w \
          timeout 300 'swaylock -f -c 000000' \
          timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
          before-sleep 'swaylock -f -c 000000'
+exec ~/.config/sway/scripts/osd-caps-lock.sh
 
 ### Input configuration
 #
@@ -143,10 +144,10 @@ bindsym $mod+r mode "resize"
 #
 # Utilities:
 #
-    bindsym --locked XF86AudioMute exec swayosd-client --output-volume mute-toggle
-    bindsym --locked XF86AudioLowerVolume exec swayosd-client --output-volume -3
-    bindsym --locked XF86AudioRaiseVolume exec swayosd-client --output-volume +3
-    bindsym --locked XF86AudioMicMute exec swayosd-client --input-volume mute-toggle
+    bindsym --locked XF86AudioMute exec ~/.config/sway/scripts/osd-volume.sh mute
+    bindsym --locked XF86AudioLowerVolume exec ~/.config/sway/scripts/osd-volume.sh lower
+    bindsym --locked XF86AudioRaiseVolume exec ~/.config/sway/scripts/osd-volume.sh raise
+    bindsym --locked XF86AudioMicMute exec ~/.config/sway/scripts/osd-volume.sh mic-mute
 
     bindsym --locked XF86AudioPlay exec playerctl play-pause
     bindsym --locked XF86AudioPause exec playerctl play-pause
@@ -154,14 +155,34 @@ bindsym $mod+r mode "resize"
     bindsym --locked XF86AudioNext exec playerctl next
     bindsym --locked XF86AudioStop exec playerctl stop
 
-    bindsym --locked XF86MonBrightnessDown exec swayosd-client --brightness -3 
-    bindsym --locked XF86MonBrightnessUp exec swayosd-client --brightness +3
+    bindsym --locked XF86MonBrightnessDown exec ~/.config/sway/scripts/osd-brightness.sh -3
+    bindsym --locked XF86MonBrightnessUp exec ~/.config/sway/scripts/osd-brightness.sh +3
 
     bindsym Print exec grim -g "$(slurp)" "$HOME/Pictures/screenshot_$(date +%Y%m%d_%H%M%S).png"
 
-    # swaync
-    bindsym $mod+Shift+n exec swaync-client -t
-    
+    # mako
+    bindsym $mod+Shift+n exec makoctl dismiss --all
+
+### Status bar
+#
+bar {
+    position top
+    height 30
+    font pango:JetBrainsMono Nerd Font Bold 14
+    status_command ~/.config/sway/scripts/swaybar-status.sh
+    tray_output *
+
+    colors {
+        background #282828
+        statusline #EBDBB2
+        separator #EBDBB2
+        focused_workspace #282828 #282828 #A0907A
+        active_workspace #282828 #282828 #A0907A
+        inactive_workspace #282828 #282828 #EBDBB2
+        urgent_workspace #282828 #282828 #B05A5A
+    }
+}
+
 ### Pre-start Hooks(systemd-user's environment)
 #
-exec /home/shyweeds/.config/sway/scripts/pre-start.sh
+exec ~/.config/sway/scripts/pre-start.sh
