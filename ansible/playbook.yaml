@@ -10,8 +10,6 @@
 - name: Install and remove packages
   hosts: myhosts
   become: true
-  vars:
-    repo_dir: "{{ playbook_dir | dirname }}"
   vars_files:
     - vars/packages.yaml
   tasks:
@@ -27,51 +25,23 @@
         extra_args: --recursive
         remove_nosave: true
 
-    - name: Check local package directory
-      ansible.builtin.stat:
-        path: "{{ repo_dir }}/pkgs"
-      register: pkgs_dir
-
-    - name: Find local mihomo packages
-      ansible.builtin.find:
-        paths: "{{ repo_dir }}/pkgs"
-        patterns: "mihomo-*.pkg.tar.zst"
+    - name: Check if mihomo package can be found by pacman
+      ansible.builtin.command:
+        argv: [pacman, -Q, mihomo]
       register: mihomo_pkg
-      when: pkgs_dir.stat.isdir | default(false)
+      changed_when: false
+      failed_when: false
 
-    - name: Select local mihomo packages sorted by modification time
-      ansible.builtin.set_fact:
-        mihomo_pkg_paths: >-
-          {{
-            mihomo_pkg.files
-            | default([])
-            | sort(attribute='mtime')
-            | map(attribute='path')
-            | list
-          }}
-
-    - name: Report missing local package directory
-      ansible.builtin.debug:
-        msg: "Local package directory {{ repo_dir }}/pkgs does not exist; skipping local mihomo package installation"
-      when: not (pkgs_dir.stat.isdir | default(false))
-
-    - name: Report missing local mihomo package
-      ansible.builtin.debug:
-        msg: "No mihomo package found in {{ repo_dir }}/pkgs"
-      when:
-        - pkgs_dir.stat.isdir | default(false)
-        - mihomo_pkg_paths | length == 0
-
-    - name: Report multiple local mihomo packages
-      ansible.builtin.debug:
-        msg: "Multiple mihomo packages found; installing the newest: {{ mihomo_pkg_paths | last }}"
-      when: mihomo_pkg_paths | length > 1
-
-    - name: Install local mihomo package
+    - name: Install mihomo package
       community.general.pacman:
-        name: "{{ mihomo_pkg_paths | last }}"
+        name: mihomo
         state: present
-      when: mihomo_pkg_paths | length > 0
+      when: mihomo_pkg.rc == 0
+
+    - name: Report missing mihomo package
+      ansible.builtin.debug:
+        msg: "mihomo package not found by pacman; skipping installation"
+      when: mihomo_pkg.rc != 0
 
 - name: Enable system services
   hosts: myhosts
@@ -97,73 +67,46 @@
         name: greetd.service
         enabled: true
 
-    - name: Configure firewall runtime zones
-      ansible.builtin.shell:
-        executable: /bin/bash
-        cmd: |
-          set -euo pipefail
-          changed=false
+    - name: Set home firewall target to REJECT
+      ansible.posix.firewalld:
+        zone: home
+        target: "%%REJECT%%"
+        state: present
+        permanent: true
+        immediate: false
 
-          for spec in "{{ wired_if }}:home" "{{ wireless_if }}:home" "{{ vpn_if }}:trusted"; do
-            iface="${spec%%:*}"
-            zone="${spec##*:}"
-            if [ ! -e "/sys/class/net/$iface" ]; then
-              printf 'SKIP interface %s (not present)\n' "$iface"
-              continue
-            fi
-            current="$(firewall-cmd --get-zone-of-interface="$iface" 2>/dev/null || true)"
-            if [ "$current" != "$zone" ]; then
-              firewall-cmd --zone="$zone" --change-interface="$iface" >/dev/null
-              printf 'CHANGED interface %s: %s -> %s\n' "$iface" "${current:-none}" "$zone"
-              changed=true
-            fi
-          done
+    - name: Remove services from home firewall zone
+      ansible.posix.firewalld:
+        zone: home
+        service: "{{ item }}"
+        state: disabled
+        permanent: true
+        immediate: false
+      loop:
+        - mdns
+        - samba-client
+        - ssh
 
-          for svc in mdns samba-client ssh; do
-            if firewall-cmd --zone=home --query-service="$svc" >/dev/null 2>&1; then
-              firewall-cmd --zone=home --remove-service="$svc" >/dev/null
-              printf 'CHANGED service %s removed from home\n' "$svc"
-              changed=true
-            fi
-          done
+    - name: Allow SSH from LAN in home firewall zone
+      ansible.posix.firewalld:
+        zone: home
+        rich_rule: 'rule family="ipv4" source address="{{ ssh_allowed_cidr }}" service name="ssh" accept'
+        state: enabled
+        permanent: true
+        immediate: false
 
-          rule='rule family="ipv4" source address="{{ ssh_allowed_cidr }}" service name="ssh" accept'
-          if ! firewall-cmd --zone=home --query-rich-rule="$rule" >/dev/null 2>&1; then
-            firewall-cmd --zone=home --add-rich-rule="$rule" >/dev/null
-            printf 'CHANGED rich rule added to home\n'
-            changed=true
-          fi
-
-          if [ "$changed" = true ]; then
-            printf 'RUNTIME_CHANGED\n'
-          fi
-      register: fw_runtime
-      changed_when: "'RUNTIME_CHANGED' in fw_runtime.stdout"
-
-    - name: Persist runtime firewall configuration
-      ansible.builtin.command:
-        argv: [firewall-cmd, --runtime-to-permanent]
-      when: fw_runtime is changed
-      changed_when: true
-
-    - name: Check permanent home firewall target
-      ansible.builtin.command:
-        argv: [firewall-cmd, --permanent, --zone=home, --get-target]
-      register: fw_home_target
-      changed_when: false
-
-    - name: Set permanent home firewall target to REJECT
-      ansible.builtin.command:
-        argv: [firewall-cmd, --permanent, --zone=home, --set-target=REJECT]
-      when: fw_home_target.stdout | trim | upper not in ['REJECT', '%%REJECT%%']
-      register: fw_target_update
-      changed_when: true
-
-    - name: Reload firewalld to apply permanent configuration
-      ansible.builtin.command:
-        argv: [firewall-cmd, --reload]
-      when: fw_runtime is changed or fw_target_update is changed
-      changed_when: true
+    - name: Assign network interfaces to firewall zones
+      ansible.posix.firewalld:
+        zone: "{{ item.zone }}"
+        interface: "{{ item.iface }}"
+        state: enabled
+        permanent: true
+        immediate: false
+      loop:
+        - { iface: "{{ wired_if }}", zone: home }
+        - { iface: "{{ wireless_if }}", zone: home }
+        - { iface: "{{ vpn_if }}", zone: trusted }
+      when: item.iface in ansible_facts['interfaces']
 
 - name: Configure snapper
   hosts: myhosts
@@ -327,17 +270,6 @@
         follow: false
       register: mihomo_config
 
-    - name: Back up existing mihomo config before stowing
-      ansible.builtin.copy:
-        src: /etc/mihomo/config.yaml
-        dest: /etc/mihomo/config.yaml.pre-stow
-        remote_src: true
-        owner: root
-        group: root
-        mode: "0600"
-        force: false
-      when: mihomo_config.stat.isreg | default(false)
-
     - name: Remove non-stow mihomo config so stow can link it
       ansible.builtin.file:
         path: /etc/mihomo/config.yaml
@@ -376,7 +308,7 @@
       ansible.builtin.debug:
         msg: >-
           mihomo.service not found; install a mihomo package that provides
-          mihomo.service (or add a local package to {{ repo_dir }}/pkgs)
+          mihomo.service
       when: "'mihomo.service' not in ansible_facts.services"
   handlers:
     - name: Restart mihomo
@@ -393,7 +325,7 @@
     dotfiles_dir: "{{ repo_dir }}/stow"
     machine: hp_laptop
     home_dir: "{{ ansible_facts['env']['HOME'] }}"
-    stow_backup_dir: "{{ home_dir }}/.stow-backup"
+    greetd_stow_config: "{{ dotfiles_dir }}/greetd/etc/greetd/config.toml"
     stow_user_packages:
       - sway
       - mako
@@ -418,94 +350,6 @@
         - "{{ dotfiles_dir }}/sway/.config/sway/machine.conf"
         - "{{ dotfiles_dir }}/alacritty/.config/alacritty/machine.toml"
         - "{{ dotfiles_dir }}/systemd/.config/systemd/user/sway-session.target.wants"
-
-    - name: Unfold directory symlinks previously created by stow
-      ansible.builtin.shell:
-        executable: /bin/bash
-        cmd: |
-          set -euo pipefail
-          pkg_dir="{{ dotfiles_dir }}/{{ item }}"
-          while IFS= read -r -d '' src; do
-            rel="${src#"$pkg_dir"/}"
-            dst="{{ home_dir }}/$rel"
-            if [ -L "$dst" ] && [ "$(readlink -f "$dst")" = "$(readlink -f "$src")" ]; then
-              rm -- "$dst"
-              printf 'UNFOLD: %s\n' "$rel"
-            fi
-          done < <(find "$pkg_dir" -mindepth 1 -type d -print0)
-      loop: "{{ stow_user_packages }}"
-      register: stow_unfold
-      changed_when: "'UNFOLD:' in stow_unfold.stdout"
-
-    - name: Back up existing dotfiles that conflict with stow
-      ansible.builtin.shell:
-        executable: /bin/bash
-        cmd: |
-          set -euo pipefail
-          pkg_dir="{{ dotfiles_dir }}/{{ item }}"
-          pkg_real="$(readlink -f "$pkg_dir")"
-          backup_root="{{ stow_backup_dir }}"
-
-          backup_path() {
-            local rel="$1"
-            local src_path="$2"
-            local base
-            local target
-            local n=1
-            base="$backup_root/$rel"
-            target="$base"
-            if [ -e "$target" ] || [ -L "$target" ]; then
-              while [ -e "${base}.${n}" ] || [ -L "${base}.${n}" ]; do
-                n=$((n + 1))
-              done
-              target="${base}.${n}"
-            fi
-            mkdir -p "$(dirname "$target")"
-            mv -- "$src_path" "$target"
-            printf 'BACKUP: %s -> %s\n' "$rel" "$target"
-          }
-
-          while IFS= read -r -d '' src; do
-            rel="${src#"$pkg_dir"/}"
-            dst="{{ home_dir }}/$rel"
-
-            parent_rel="$(dirname "$rel")"
-            managed_parent=false
-            while [ "$parent_rel" != "." ] && [ "$parent_rel" != "/" ]; do
-              parent="{{ home_dir }}/$parent_rel"
-              if [ -L "$parent" ]; then
-                resolved="$(readlink -f "$parent" || true)"
-                case "$resolved" in
-                  "$pkg_real"|"$pkg_real"/*)
-                    managed_parent=true
-                    break
-                    ;;
-                  *)
-                    backup_path "$parent_rel" "$parent"
-                    break
-                    ;;
-                esac
-              elif [ -e "$parent" ] && [ ! -d "$parent" ]; then
-                backup_path "$parent_rel" "$parent"
-                break
-              fi
-              parent_rel="$(dirname "$parent_rel")"
-            done
-            if [ "$managed_parent" = true ]; then
-              continue
-            fi
-
-            if [ -L "$dst" ]; then
-              if [ ! -e "$dst" ] || [ "$(readlink -f "$dst" || true)" != "$(readlink -f "$src")" ]; then
-                backup_path "$rel" "$dst"
-              fi
-            elif [ -e "$dst" ]; then
-              backup_path "$rel" "$dst"
-            fi
-          done < <(find "$pkg_dir" -type f ! -name .stow-local-ignore -print0)
-      loop: "{{ stow_user_packages }}"
-      register: stow_backup
-      changed_when: "'BACKUP:' in stow_backup.stdout"
 
     - name: Stow user configs
       ansible.builtin.command:
@@ -542,6 +386,22 @@
       ansible.builtin.debug:
         msg: "Deployed machine profile: {{ machine }}"
 
+    - name: Ensure greetd stow package directory exists
+      ansible.builtin.file:
+        path: "{{ dotfiles_dir }}/greetd/etc/greetd"
+        state: directory
+        mode: "0755"
+      become: false
+
+    - name: Render greetd config into the stow package
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/templates/greetd-config.toml.j2"
+        dest: "{{ greetd_stow_config }}"
+        owner: root
+        group: root
+        mode: "0644"
+      become: true
+
     - name: Check /etc/greetd
       ansible.builtin.stat:
         path: /etc/greetd
@@ -565,14 +425,23 @@
         mode: "0755"
       become: true
 
-    - name: Deploy greetd config
-      ansible.builtin.template:
-        src: "{{ playbook_dir }}/templates/greetd-config.toml.j2"
-        dest: /etc/greetd/config.toml
-        owner: root
-        group: root
-        mode: "0644"
-        backup: true
+    - name: Check deployed greetd config
+      ansible.builtin.stat:
+        path: /etc/greetd/config.toml
+        follow: false
+      register: greetd_config
+
+    - name: Stow greetd config into /
+      ansible.builtin.command:
+        argv:
+          - stow
+          - "--dir={{ dotfiles_dir }}"
+          - "--target=/"
+          - "--no-folding"
+          - "--verbose=1"
+          - greetd
+      register: stow_greetd
+      changed_when: "'LINK:' in stow_greetd.stderr"
       become: true
 
     - name: Enable systemd user services
