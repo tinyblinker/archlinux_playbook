@@ -25,9 +25,33 @@
         extra_args: --recursive
         remove_nosave: true
 
+    - name: Find local mihomo package
+      ansible.builtin.find:
+        paths: "{{ playbook_dir }}/pkgs"
+        patterns: "mihomo-*.pkg.tar.zst"
+      register: mihomo_pkg
+      failed_when: false
+      changed_when: false
+
+    - name: Install local mihomo package
+      community.general.pacman:
+        name: "{{ mihomo_pkg.files[0].path }}"
+        state: present
+      when: (mihomo_pkg.files | default([])) | length == 1
+
+    - name: Warn if local mihomo package is missing
+      ansible.builtin.debug:
+        msg: "No mihomo package found in {{ playbook_dir }}/pkgs"
+      when: (mihomo_pkg.files | default([])) | length != 1
+
 - name: Enable system services
   hosts: myhosts
   become: true
+  vars:
+    wired_if: enp1s0
+    wireless_if: wlp2s0
+    vpn_if: Meta
+    ssh_allowed_cidr: 192.168.1.0/24
   tasks:
     - name: Enable network, firewall and power profile services
       ansible.builtin.systemd_service:
@@ -43,6 +67,223 @@
       ansible.builtin.systemd_service:
         name: greetd.service
         enabled: true
+
+    - name: Set home firewall target to reject
+      ansible.posix.firewalld:
+        zone: home
+        target: "%%REJECT%%"
+        state: present
+        permanent: true
+      notify: Reload firewalld
+
+    - name: Remove services from home firewall zone
+      ansible.posix.firewalld:
+        zone: home
+        service: "{{ item }}"
+        state: disabled
+        permanent: true
+        immediate: true
+      loop:
+        - mdns
+        - samba-client
+        - ssh
+      notify: Reload firewalld
+
+    - name: Allow SSH from LAN in home firewall zone
+      ansible.posix.firewalld:
+        zone: home
+        rich_rule: 'rule family="ipv4" source address="{{ ssh_allowed_cidr }}" service name="ssh" accept'
+        state: enabled
+        permanent: true
+        immediate: true
+      notify: Reload firewalld
+
+    - name: Assign network interfaces to firewall zones
+      ansible.posix.firewalld:
+        zone: "{{ item.zone }}"
+        interface: "{{ item.iface }}"
+        state: enabled
+        permanent: true
+        immediate: true
+      loop:
+        - { iface: "{{ wired_if }}", zone: home }
+        - { iface: "{{ wireless_if }}", zone: home }
+        - { iface: "{{ vpn_if }}", zone: trusted }
+      when: item.iface in ansible_facts['interfaces']
+      notify: Reload firewalld
+  handlers:
+    - name: Reload firewalld
+      ansible.builtin.command:
+        argv: [firewall-cmd, --reload]
+
+- name: Configure snapper
+  hosts: myhosts
+  become: true
+  tasks:
+    - name: Enable snapper timers
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop:
+        - snapper-timeline.timer
+        - snapper-cleanup.timer
+
+    - name: Check snapper root config
+      ansible.builtin.stat:
+        path: /etc/snapper/configs/root
+      register: snapper_root
+
+    - name: Create snapper root config
+      ansible.builtin.command:
+        argv: [snapper, -c, root, create-config, /]
+      when: not snapper_root.stat.exists
+
+    - name: Check snapper home config
+      ansible.builtin.stat:
+        path: /etc/snapper/configs/home
+      register: snapper_home
+
+    - name: Remove snapper home config
+      ansible.builtin.command:
+        argv: [snapper, -c, home, delete-config]
+      when: snapper_home.stat.exists
+
+- name: Configure git and SSH
+  hosts: myhosts
+  vars:
+    home_dir: "{{ ansible_facts['env']['HOME'] }}"
+    git_user_name: tinyblinker
+    git_email: tinyorg666@outlook.com
+  tasks:
+    - name: Ensure SSH directory exists
+      ansible.builtin.file:
+        path: "{{ home_dir }}/.ssh"
+        state: directory
+        mode: "0700"
+
+    - name: Generate ed25519 SSH key
+      ansible.builtin.command:
+        argv:
+          - ssh-keygen
+          - -t
+          - ed25519
+          - -C
+          - "{{ git_email }}"
+          - -f
+          - "{{ home_dir }}/.ssh/id_ed25519"
+          - -N
+          - ""
+        creates: "{{ home_dir }}/.ssh/id_ed25519"
+
+    - name: Set SSH private key permissions
+      ansible.builtin.file:
+        path: "{{ home_dir }}/.ssh/id_ed25519"
+        mode: "0600"
+
+    - name: Set git user name
+      community.general.git_config:
+        name: user.name
+        value: "{{ git_user_name }}"
+        scope: global
+
+    - name: Set git user email
+      community.general.git_config:
+        name: user.email
+        value: "{{ git_email }}"
+        scope: global
+
+    - name: Use SSH signing for git
+      community.general.git_config:
+        name: gpg.format
+        value: ssh
+        scope: global
+
+    - name: Set git signing key
+      community.general.git_config:
+        name: user.signingKey
+        value: "{{ home_dir }}/.ssh/id_ed25519.pub"
+        scope: global
+
+    - name: Enable git commit signing
+      community.general.git_config:
+        name: commit.gpgSign
+        value: "true"
+        scope: global
+
+    - name: Read SSH public key
+      ansible.builtin.command:
+        argv: [cat, "{{ home_dir }}/.ssh/id_ed25519.pub"]
+      register: ssh_pubkey
+      changed_when: false
+
+    - name: Show SSH public key for GitHub
+      ansible.builtin.debug:
+        msg:
+          - "Add this public key to GitHub (Settings -> SSH and GPG keys):"
+          - "{{ ssh_pubkey.stdout }}"
+
+- name: Configure mihomo
+  hosts: myhosts
+  become: true
+  vars:
+    dotfiles_dir: "{{ playbook_dir }}"
+  tasks:
+    - name: Check /etc/mihomo
+      ansible.builtin.stat:
+        path: /etc/mihomo
+      register: mihomo_dir
+
+    - name: Remove symlinked /etc/mihomo
+      ansible.builtin.file:
+        path: /etc/mihomo
+        state: absent
+      when: mihomo_dir.stat.islnk | default(false)
+
+    - name: Load mihomo vault variables
+      ansible.builtin.include_vars:
+        file: "{{ dotfiles_dir }}/vars/mihomo_vault.yaml"
+      no_log: true
+
+    - name: Ensure /etc/mihomo directory exists
+      ansible.builtin.file:
+        path: /etc/mihomo
+        state: directory
+        owner: root
+        group: root
+        mode: "0750"
+
+    - name: Gather system service facts
+      ansible.builtin.service_facts:
+
+    - name: Deploy mihomo config
+      ansible.builtin.template:
+        src: "{{ dotfiles_dir }}/mihomo/config.yaml.j2"
+        dest: /etc/mihomo/config.yaml
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      notify: Restart mihomo
+
+    - name: Enable and start mihomo service
+      ansible.builtin.systemd_service:
+        name: mihomo.service
+        enabled: true
+        state: started
+      when: "'mihomo.service' in ansible_facts.services"
+
+    - name: Warn if mihomo service is missing
+      ansible.builtin.debug:
+        msg: "mihomo.service not found; run: sudo mihomo -d /etc/mihomo"
+      when: "'mihomo.service' not in ansible_facts.services"
+  handlers:
+    - name: Restart mihomo
+      ansible.builtin.systemd_service:
+        name: mihomo.service
+        state: restarted
+        daemon_reload: true
+      when: "'mihomo.service' in ansible_facts.services"
 
 - name: Deploy dotfiles with GNU stow
   hosts: myhosts

@@ -2,12 +2,12 @@
 proxy-providers:
     AI云边-sub:
         type: http
-        url: ENC[AES256_GCM,data:kQk3mqbNYXS5MJLuvyOEHL0zio0hz79x6iRoq8PWRN7ife5sYWlQ4PUODe1xESaqWRS8Ubdc6g/93bxLh3G2AFmJPGkODwl4+A4g8Flawd+Lfg==,iv:FyiiD3DstW00KpaPsaw7oD8kNXmmpDA9zffHpzdOfZI=,tag:Hdsy26VutoedYZAkKHkakA==,type:str]
+        url: {{ mihomo_subscription_url | to_json }}
         path: ./providers/AI云边.yaml
         interval: 86400
         health-check:
             enable: true
-            url: ENC[AES256_GCM,data:FDsU/JC1FGm97WJ97T8HhdPUfuRgo0+RlxE6me3lueK3RK38yw==,iv:/gEfAvd04yNGk5nBvRoUTr3bsg5hIm/ZDL/ZxLKhbYA=,tag:mcxHM4NOVw5/+VO8Ebr/zw==,type:str]
+            url: {{ mihomo_health_check_url | to_json }}
             interval: 1800
             timeout: 5000
         proxy: DIRECT
@@ -22,13 +22,13 @@ rule-providers:
         interval: 86400
         behavior: domain
         format: mrs
-        url: ENC[AES256_GCM,data:1EXFQ3ex55JPvGIVENScgLmaGdtzYB/kjF8dgPUjCyBEhakWRcG1MgpyfeK+mPPW438O1xPmeOjbBPpl9lA7q4DVGnpDpqKuSELgnvKqP7Ufwg==,iv:5MTQxEXTk92ldokMD4p1UmJM4Y2+WiUCFbBbLD/8m2U=,tag:decMDEtVx9nnjj5VHqDgWg==,type:str]
+        url: {{ mihomo_rule_cn_domain_url | to_json }}
     geolocation-!cn:
         type: http
         interval: 86400
         behavior: domain
         format: mrs
-        url: ENC[AES256_GCM,data:oG/z+shvA7Q53Y8xdzg6JMPy/ZpoGVzJ/2oi0mbIaiydbTooEQ2bc6490tf/R8j8zk+LzkD7OdgEFlCEuKVq4cW5UsW6jFEQVuPGVm96jsStCz3JRpmGvIYkbJVENv0=,iv:nbA1HUq0eaiSjKgAmHlzrbYadfW991Q2rcfPhE10jZU=,tag:0035N38dY4n4MTx+EQnJBg==,type:str]
+        url: {{ mihomo_rule_geolocation_url | to_json }}
 # ---- General ----
 mixed-port: 7897
 allow-lan: false
@@ -40,7 +40,7 @@ tcp-concurrent: true
 find-process-mode: strict
 # ---- External controller / dashboard ----
 external-controller: 127.0.0.1:9097
-secret: ENC[AES256_GCM,data:9qUMa/PuDUE9shCB,iv:pFfaL0idi+w4QA/ez6Vn/ML52N09JmzDv9ejHPesf8o=,tag:/JhhSkbE0FrX9rvMZ2QD4w==,type:str]
+secret: {{ mihomo_secret | to_json }}
 external-controller-cors:
     allow-private-network: true
     allow-origins:
@@ -199,12 +199,12 @@ dns:
     proxy-server-nameserver:
         - https://doh.pub/dns-query
         - https://dns.alidns.com/dns-query
-    # node domains are resolved via the provider DoH (sealed by sops)
+    # node domains are resolved via the provider DoH (loaded from Ansible Vault)
     proxy-server-nameserver-policy:
         +.yz168.cc:
-            - ENC[AES256_GCM,data:X0/P6X75FlkPtGtqIG66Z5nrSinwuS94lKRk1kSem10tS3hDlZxRfyvpcmkDUL0ZXz0ZXzQzGjwPOwhX4QcFapf5jBzHckKwg/hfMDsxBXMdQQWmE+fFTq/Xxok4XS3HObs=,iv:SBHh2+cqPU5sgJdL6VVBv7XcMzeGesNzGmgEoOta/CM=,tag:8lJIpGqIWjKL5MNLg+jpug==,type:str]
+            - {{ mihomo_dns_yz168_doh | to_json }}
         +.iyong.com:
-            - ENC[AES256_GCM,data:xNPU5lcvi7z3cp5hV5X1MhS1RNq9Sw14T80+usQtCWIkYz644BSjiGWdkGG6a+mX+JrnsnfppgC3a+kA+LM5NgntKIDh9EAxIxRSQfBtKNQzUcuGMafOItCWK8JNJMy3BZk=,iv:BTOcj/0cTZMt545oyvJDtL4OGsINjyoIG+M99IJUYlo=,tag:O1iPsXG47i3jGSk/EiNlIA==,type:str]
+            - {{ mihomo_dns_iyong_doh | to_json }}
 # ---- Proxy groups ----
 proxy-groups:
     - name: AI云边
@@ -227,13 +227,13 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: ENC[AES256_GCM,data:Xe9HYJNrMarEZxiBlPTQ9H8J2OsoQUVqrOXfOH3+FPU9lXVEDw==,iv:UZ8uU5MpjKcGRKgLHHvqoEpbHbRUhtTPt5yOLTOec60=,tag:TlezJxaVdBTKqJLnkaUEcA==,type:str]
+      url: {{ mihomo_proxy_group_auto_url | to_json }}
       interval: 1800
     - name: "\U0001F52F故障转移"
       type: fallback
       use:
         - AI云边-sub
-      url: ENC[AES256_GCM,data:qPeqObCJs0XnDcueo/uZgdZ7IZJ266MvsgOPRQi/WNWxmoaIMA==,iv:Rqkbkn5hlsV/xNepXJwbf0cfO2fSbDSO+/7iuFZRpGo=,tag:1T0wfd4kg8E2IxmeeFtD2Q==,type:str]
+      url: {{ mihomo_proxy_group_fallback_url | to_json }}
       interval: 1800
     - name: "\U0001F525ChatGPT"
       type: select
@@ -243,7 +243,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: ENC[AES256_GCM,data:ONnY+9wT5s35rAwNekd1Zz9xg1k3ZCQs5oky0shp8Byngvo2,iv:mCuEDhpiXjfc7znNt/e4rklrbz0Vrzc99fu2ECY4N5k=,tag:wOamAu+jEpSG6EK9IU6ZPg==,type:str]
+      url: {{ mihomo_proxy_group_hk_url | to_json }}
       interval: 600
       tolerance: 50
       filter: (?i)港|hk|hongkong
@@ -251,7 +251,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: ENC[AES256_GCM,data:95hbKYDpxW/doyZCK3Zc7yRbrbg/T/NeCOkQNr5OXsFDxHjC,iv:mgRQF0iQDD81Wkc01bKvqYdBxNhJYf6g2yNGFNqI3ZI=,tag:E5YFoUPVthepLbXaLSp/Eg==,type:str]
+      url: {{ mihomo_proxy_group_jp_url | to_json }}
       interval: 600
       tolerance: 50
       filter: (?i)日|jp|japan
@@ -259,7 +259,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: ENC[AES256_GCM,data:ZZeJKaUwFGtsFU5SWf37vEEZAxoptL1Cr0WsQGYvKFwiDcsq,iv:Px3yf3zmjaoH9udHl0j9L3gEL+M0sPrc9kPi397lRyo=,tag:RzEAsP9DWnJuFbEgsmPE3Q==,type:str]
+      url: {{ mihomo_proxy_group_kr_url | to_json }}
       interval: 600
       tolerance: 50
       filter: (?i)韩|kr|korea
@@ -267,7 +267,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: ENC[AES256_GCM,data:0KIHaw/c1bgqmtmVFl9vVseSleuv2foQWFS/hBGIUcJAnF3U,iv:b1RNJBsYwnzVIsA3yFrR4QZgfX19B3Xs+MXKmJ7l9ZI=,tag:DItyL5f75nFNgkLG8IbFWw==,type:str]
+      url: {{ mihomo_proxy_group_sg_url | to_json }}
       interval: 600
       tolerance: 50
       filter: (?i)新|sg|singapore
@@ -275,7 +275,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: ENC[AES256_GCM,data:pofKJl8zrp7otMWl9jSEXb8sZWk4MhrPQu3j8vBj/8hLErsQ,iv:8P9F38bN+H2Mp2+ugpdQIgj9Hhi/3CNrGglYVcSEALs=,tag:x/QFg9N8VJOo7ymynsFd4Q==,type:str]
+      url: {{ mihomo_proxy_group_us_url | to_json }}
       interval: 600
       tolerance: 50
       filter: (?i)美|us|united states
@@ -283,7 +283,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: ENC[AES256_GCM,data:FIRkNRlMM9ZYwedVencptQn3r5h2Z0D+JORTmyGl1RxqeV//,iv:BeuOv3+k6okqIkqSYBqCvSGran+TvdFMt4nb+jlyytw=,tag:bpfeWtTvHHLxhQiZMR+S0w==,type:str]
+      url: {{ mihomo_proxy_group_de_url | to_json }}
       interval: 600
       tolerance: 50
       filter: (?i)德|de|germany
@@ -291,7 +291,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: ENC[AES256_GCM,data:Mtm2N/NQSWD0iQlcUNRM3K6y92idkVZDhI744xCCewaK5Hf3,iv:AlrGPLCAY/ouXazQs/84H2fC6OATubBa9uaj6cdBC8U=,tag:csJvi2y7QjY/jVHQomsJXw==,type:str]
+      url: {{ mihomo_proxy_group_fr_url | to_json }}
       interval: 600
       tolerance: 50
       filter: (?i)法|fr|france
@@ -540,18 +540,3 @@ rules:
     - IP-CIDR6,fe80::/10,DIRECT,no-resolve
     - GEOIP,CN,DIRECT
     - MATCH,AI云边
-sops:
-    age:
-        - enc: |
-            -----BEGIN AGE ENCRYPTED FILE-----
-            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBpdXBoRmNidVJ0SWRNVWVn
-            UzRIYTZHeHJ2ajFGMzUyRWlpNk9oWWI2ZjBvCmw1UytwM3krZk02aExWb3RSTlBK
-            SG5BdkhiUTBuRCtndXZKcGtvZy9FQVEKLS0tIG8zUjJkczFSZjJuVHBNTk9rN3Er
-            TzUvSXgrVWhoWFh2Nk9tUFdkeUQ4bE0K3BrnY84B3+iJgEh5jEmxnpk6g5Ikaybm
-            nP5FHKD5m7hXoiq/0MmboxQVB6DE01GpyIFBBUwkTH4HH21lSkZ73w==
-            -----END AGE ENCRYPTED FILE-----
-          recipient: age1z6fyqmyt2ja2qkz6u2tm00dnwatgnpfkmx4zm4nu3avlc3tx4gfshw40h0
-    encrypted_regex: ^(url|secret|\+\.yz168\.cc|\+\.iyong\.com)$
-    lastmodified: "2026-12-03T09:05:33Z"
-    mac: ENC[AES256_GCM,data:pPiQwwSUJLCeoXdmibb/2ROamBZLySXz6/7LrZBN3u+CXN9D4SRPu3YAuXbTyihG3Y9L5SmipY1NWep63NlxtpVeZyvlvIkGLBsY9qBMDiXDweNqPWQ4f2aJFKAlEYQ6ib+ylIlph4GkDTU3NticXub/gkionir59LKVQXiiKP8=,iv:Ftm1keFCy6mtAvUAl1zVn4baqFJ09ji6C7Rj/yXjzg8=,tag:gq+KdXkp+W8Dl1B7e0rCsQ==,type:str]
-    version: 3.13.3

@@ -1,3 +1,6 @@
+# Local Ansible Vault password
+/.vault-pass
+
 # Generated selected machine profiles
 /sway/.config/sway/machine.conf
 /alacritty/.config/alacritty/machine.toml

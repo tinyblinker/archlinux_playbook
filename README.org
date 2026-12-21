@@ -57,10 +57,61 @@ The playbook will:
 2. Install packages from =vars/packages.yaml=.
 3. Remove old packages.
 4. Enable system services.
-5. Link user and system configs with GNU Stow.
-6. Copy the selected machine config to the home folder.
+5. Configure firewalld.
+6. Configure snapper.
+7. Configure git and generate a new ed25519 SSH key.
+8. Deploy mihomo config with Ansible Vault.
+9. Link user and system configs with GNU Stow.
+10. Copy the selected machine config to the home folder.
 
 After deploy, log out and log in again, or reboot.
+
+* Git and GitHub SSH Key
+
+The playbook sets:
+
+- =user.name= to =tinyblinker=
+- =user.email= to =tinyorg666@outlook.com=
+- SSH signing with =~/.ssh/id_ed25519=
+
+It creates a new ed25519 key if it does not exist and prints the public key.
+Add the public key to GitHub:
+
+GitHub -> Settings -> SSH and GPG keys -> New SSH key
+
+* Mihomo and Ansible Vault
+
+Mihomo sensitive values are stored in =vars/mihomo_vault.yaml=.
+This file is encrypted with Ansible Vault.
+
+The local vault password is in =.vault-pass=.
+This file is not tracked by git. Keep it safe.
+
+The playbook uses =mihomo/config.yaml.j2= to create:
+
+#+begin_src text
+/etc/mihomo/config.yaml
+#+end_src
+
+To edit secret values:
+
+#+begin_src sh
+ansible-vault edit --vault-password-file .vault-pass vars/mihomo_vault.yaml
+#+end_src
+
+Mihomo package is installed from =pkgs/mihomo-*.pkg.tar.zst= if it exists.
+
+* Firewall
+
+The playbook configures firewalld with:
+- =enp1s0= and =wlp2s0= in the =home= zone
+- =Meta= in the =trusted= zone
+- SSH allowed only from =192.168.1.0/24= in the =home= zone
+
+* Snapper
+
+The playbook enables snapper timers, creates the root config, and removes
+the home config.
 
 * Change Configs
 
