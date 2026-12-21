@@ -29,3 +29,9 @@ margin=10
 default-timeout=1200
 ignore-timeout=1
 format=<b>%s</b>\n%b
+
+[app-name=osd summary~=^Media]
+width=320
+height=100
+max-icon-size=48
+default-timeout=1800
