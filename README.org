@@ -1,140 +1,40 @@
 #+TITLE: Ansible Kickstart
-#+AUTHOR: tinyblinker
 
-* About
+* Intro
 
-This repo deploys my Arch Linux + Sway setup with Ansible.
+Hi there, it's tinyblinker here. That codes are as the most powerful docs!
 
-It installs packages, removes old packages, enables services, and links
-configs with GNU Stow.
-
-Packages are listed in =vars/packages.yaml=.
-Machine-specific Sway and Alacritty settings are in =machines/=.
-
-* Before You Start
-
-You need:
+* Requirements
 
 - Arch Linux
 - Ansible
-- sudo access
-- Internet connection
-
-Check the inventory file:
-
-#+begin_src ini
-[myhosts]
-localhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3
-#+end_src
+- sudo
+- Internet
+- Keep =.vault-pass= in the repo folder
 
 * Deploy
 
-Run the playbook from the repo folder:
+Default machine:
 
 #+begin_src sh
 ansible-playbook -i inventory.ini playbook.yaml
 #+end_src
 
-The default machine is =hp_laptop=.
-
-To deploy for the mini PC:
+Mini PC:
 
 #+begin_src sh
 ansible-playbook -i inventory.ini playbook.yaml -e machine=mini_pc
 #+end_src
 
-You can also set a different machine:
+* Validate
 
 #+begin_src sh
-ansible-playbook -i inventory.ini playbook.yaml -e machine=hp_laptop
+ansible-playbook -i inventory.ini playbook.yaml --syntax-check
+git diff --check
 #+end_src
 
-* What It Does
-
-The playbook will:
-
-1. Update the system.
-2. Install packages from =vars/packages.yaml=.
-3. Remove old packages.
-4. Enable system services.
-5. Configure firewalld.
-6. Configure snapper.
-7. Configure git and generate a new ed25519 SSH key.
-8. Deploy mihomo config with Ansible Vault.
-9. Link user and system configs with GNU Stow.
-10. Copy the selected machine config to the home folder.
-
-After deploy, log out and log in again, or reboot.
-
-* Git and GitHub SSH Key
-
-The playbook sets:
-
-- =user.name= to =tinyblinker=
-- =user.email= to =tinyorg666@outlook.com=
-- SSH signing with =~/.ssh/id_ed25519=
-
-It creates a new ed25519 key if it does not exist and prints the public key.
-Add the public key to GitHub:
-
-GitHub -> Settings -> SSH and GPG keys -> New SSH key
-
-* Mihomo and Ansible Vault
-
-Mihomo sensitive values are stored in =vars/mihomo_vault.yaml=.
-This file is encrypted with Ansible Vault.
-
-The local vault password is in =.vault-pass=.
-This file is not tracked by git. Keep it safe.
-
-The playbook uses =mihomo/config.yaml.j2= to create:
-
-#+begin_src text
-/etc/mihomo/config.yaml
-#+end_src
-
-To edit secret values:
+* Edit Secrets
 
 #+begin_src sh
-ansible-vault edit --vault-password-file .vault-pass vars/mihomo_vault.yaml
+ansible-vault edit vars/mihomo_vault.yaml
 #+end_src
-
-Mihomo package is installed from =pkgs/mihomo-*.pkg.tar.zst= if it exists.
-
-* Firewall
-
-The playbook configures firewalld with:
-- =enp1s0= and =wlp2s0= in the =home= zone
-- =Meta= in the =trusted= zone
-- SSH allowed only from =192.168.1.0/24= in the =home= zone
-
-* Snapper
-
-The playbook enables snapper timers, creates the root config, and removes
-the home config.
-
-* Change Configs
-
-Edit the shared configs:
-
-- =sway/.config/sway/config=
-- =mako/.config/mako/config=
-- =alacritty/.config/alacritty/alacritty.toml=
-
-Edit machine-only settings here:
-
-- =machines/hp_laptop/sway.conf=
-- =machines/hp_laptop/alacritty.toml=
-- =machines/mini_pc/sway.conf=
-- =machines/mini_pc/alacritty.toml=
-
-Then run the playbook again.
-
-* Add or Remove Packages
-
-Edit these lists in =vars/packages.yaml=:
-
-- =install_packages=
-- =remove_packages=
-
-Then run the playbook again.
