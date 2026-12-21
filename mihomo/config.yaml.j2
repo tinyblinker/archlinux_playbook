@@ -7,7 +7,7 @@ proxy-providers:
         interval: 86400
         health-check:
             enable: true
-            url: {{ mihomo_health_check_url | to_json }}
+            url: "http://cp.cloudflare.com/generate_204"
             interval: 1800
             timeout: 5000
         proxy: DIRECT
@@ -22,13 +22,13 @@ rule-providers:
         interval: 86400
         behavior: domain
         format: mrs
-        url: {{ mihomo_rule_cn_domain_url | to_json }}
+        url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs"
     geolocation-!cn:
         type: http
         interval: 86400
         behavior: domain
         format: mrs
-        url: {{ mihomo_rule_geolocation_url | to_json }}
+        url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/geolocation-!cn.mrs"
 # ---- General ----
 mixed-port: 7897
 allow-lan: false
@@ -202,9 +202,9 @@ dns:
     # node domains are resolved via the provider DoH (loaded from Ansible Vault)
     proxy-server-nameserver-policy:
         +.yz168.cc:
-            - {{ mihomo_dns_yz168_doh | to_json }}
+            - "https://tgcb1.cbname.org:2096/dns-query/10ab138a-e827-4505-ac98-c85c5bece0a9#skip-cert-verify=true"
         +.iyong.com:
-            - {{ mihomo_dns_iyong_doh | to_json }}
+            - "https://tgcb1.cbname.org:2096/dns-query/10ab138a-e827-4505-ac98-c85c5bece0a9#skip-cert-verify=true"
 # ---- Proxy groups ----
 proxy-groups:
     - name: AI云边
@@ -227,13 +227,13 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: {{ mihomo_proxy_group_auto_url | to_json }}
+      url: "http://cp.cloudflare.com/generate_204"
       interval: 1800
     - name: "\U0001F52F故障转移"
       type: fallback
       use:
         - AI云边-sub
-      url: {{ mihomo_proxy_group_fallback_url | to_json }}
+      url: "http://cp.cloudflare.com/generate_204"
       interval: 1800
     - name: "\U0001F525ChatGPT"
       type: select
@@ -243,7 +243,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: {{ mihomo_proxy_group_hk_url | to_json }}
+      url: "https://www.gstatic.com/generate_204"
       interval: 600
       tolerance: 50
       filter: (?i)港|hk|hongkong
@@ -251,7 +251,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: {{ mihomo_proxy_group_jp_url | to_json }}
+      url: "https://www.gstatic.com/generate_204"
       interval: 600
       tolerance: 50
       filter: (?i)日|jp|japan
@@ -259,7 +259,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: {{ mihomo_proxy_group_kr_url | to_json }}
+      url: "https://www.gstatic.com/generate_204"
       interval: 600
       tolerance: 50
       filter: (?i)韩|kr|korea
@@ -267,7 +267,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: {{ mihomo_proxy_group_sg_url | to_json }}
+      url: "https://www.gstatic.com/generate_204"
       interval: 600
       tolerance: 50
       filter: (?i)新|sg|singapore
@@ -275,7 +275,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: {{ mihomo_proxy_group_us_url | to_json }}
+      url: "https://www.gstatic.com/generate_204"
       interval: 600
       tolerance: 50
       filter: (?i)美|us|united states
@@ -283,7 +283,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: {{ mihomo_proxy_group_de_url | to_json }}
+      url: "https://www.gstatic.com/generate_204"
       interval: 600
       tolerance: 50
       filter: (?i)德|de|germany
@@ -291,7 +291,7 @@ proxy-groups:
       type: url-test
       use:
         - AI云边-sub
-      url: {{ mihomo_proxy_group_fr_url | to_json }}
+      url: "https://www.gstatic.com/generate_204"
       interval: 600
       tolerance: 50
       filter: (?i)法|fr|france
