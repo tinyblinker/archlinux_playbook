@@ -13,6 +13,7 @@ outer-margin=10
 anchor=top-right
 layer=overlay
 max-visible=3
+max-history=50
 default-timeout=5000
 progress-color=over #A0907A
 format=<b>%s</b>\n%b
