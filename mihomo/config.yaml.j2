@@ -202,9 +202,9 @@ dns:
     # node domains are resolved via the provider DoH (loaded from Ansible Vault)
     proxy-server-nameserver-policy:
         +.yz168.cc:
-            - "https://tgcb1.cbname.org:2096/dns-query/10ab138a-e827-4505-ac98-c85c5bece0a9#skip-cert-verify=true"
+            - {{ mihomo_provider_doh_url | to_json }}
         +.iyong.com:
-            - "https://tgcb1.cbname.org:2096/dns-query/10ab138a-e827-4505-ac98-c85c5bece0a9#skip-cert-verify=true"
+            - {{ mihomo_provider_doh_url | to_json }}
 # ---- Proxy groups ----
 proxy-groups:
     - name: AI云边
