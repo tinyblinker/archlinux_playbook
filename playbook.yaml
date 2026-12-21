@@ -48,6 +48,7 @@
   hosts: myhosts
   vars:
     dotfiles_dir: "{{ playbook_dir }}"
+    machine: hp_laptop
     home_dir: "{{ ansible_facts['env']['HOME'] }}"
     stow_user_packages:
       - sway
@@ -77,12 +78,27 @@
       register: stow_user
       changed_when: "'LINK:' in stow_user.stdout"
 
-    - name: Show customization reminder
+    - name: Validate machine profile
+      ansible.builtin.assert:
+        that:
+          - machine in ['hp_laptop', 'mini_pc']
+        fail_msg: "machine must be hp_laptop or mini_pc"
+
+    - name: Deploy machine-specific sway config
+      ansible.builtin.copy:
+        src: "{{ dotfiles_dir }}/machines/{{ machine }}/sway.conf"
+        dest: "{{ home_dir }}/.config/sway/machine.conf"
+        mode: "0644"
+
+    - name: Deploy machine-specific alacritty config
+      ansible.builtin.copy:
+        src: "{{ dotfiles_dir }}/machines/{{ machine }}/alacritty.toml"
+        dest: "{{ home_dir }}/.config/alacritty/machine.toml"
+        mode: "0644"
+
+    - name: Show selected machine profile
       ansible.builtin.debug:
-        msg:
-          - "Sway and Alacritty use the same default config on every machine."
-          - "Please edit ~/.config/sway/config for wallpaper, output mode/scale, and touchpad settings."
-          - "Please edit ~/.config/alacritty/alacritty.toml if you need a different font size."
+        msg: "Deployed machine profile: {{ machine }}"
 
     - name: Check /etc/greetd before linking
       ansible.builtin.stat:

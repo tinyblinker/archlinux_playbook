@@ -1,6 +1,5 @@
-[font]
-size = 15
-normal = { family = "JetBrainsMono Nerd Font Mono", style = "Bold Italic" }
+[general]
+import = ["~/.config/alacritty/machine.toml"]
 
 [window]
 opacity = 0.8

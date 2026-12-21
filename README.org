@@ -1,0 +1,89 @@
+#+TITLE: Ansible Kickstart
+#+AUTHOR: tinyblinker
+
+* About
+
+This repo deploys my Arch Linux + Sway setup with Ansible.
+
+It installs packages, removes old packages, enables services, and links
+configs with GNU Stow.
+
+Packages are listed in =vars/packages.yaml=.
+Machine-specific Sway and Alacritty settings are in =machines/=.
+
+* Before You Start
+
+You need:
+
+- Arch Linux
+- Ansible
+- sudo access
+- Internet connection
+
+Check the inventory file:
+
+#+begin_src ini
+[myhosts]
+localhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3
+#+end_src
+
+* Deploy
+
+Run the playbook from the repo folder:
+
+#+begin_src sh
+ansible-playbook -i inventory.ini playbook.yaml
+#+end_src
+
+The default machine is =hp_laptop=.
+
+To deploy for the mini PC:
+
+#+begin_src sh
+ansible-playbook -i inventory.ini playbook.yaml -e machine=mini_pc
+#+end_src
+
+You can also set a different machine:
+
+#+begin_src sh
+ansible-playbook -i inventory.ini playbook.yaml -e machine=hp_laptop
+#+end_src
+
+* What It Does
+
+The playbook will:
+
+1. Update the system.
+2. Install packages from =vars/packages.yaml=.
+3. Remove old packages.
+4. Enable system services.
+5. Link user and system configs with GNU Stow.
+6. Copy the selected machine config to the home folder.
+
+After deploy, log out and log in again, or reboot.
+
+* Change Configs
+
+Edit the shared configs:
+
+- =sway/.config/sway/config=
+- =mako/.config/mako/config=
+- =alacritty/.config/alacritty/alacritty.toml=
+
+Edit machine-only settings here:
+
+- =machines/hp_laptop/sway.conf=
+- =machines/hp_laptop/alacritty.toml=
+- =machines/mini_pc/sway.conf=
+- =machines/mini_pc/alacritty.toml=
+
+Then run the playbook again.
+
+* Add or Remove Packages
+
+Edit these lists in =vars/packages.yaml=:
+
+- =install_packages=
+- =remove_packages=
+
+Then run the playbook again.
