@@ -16,3 +16,9 @@
 
 # Runtime files
 /pkgs/
+/ansible/secrets/
+/stow/rime/.local/share/fcitx5/rime/build/
+/stow/rime/.local/share/fcitx5/rime/installation.yaml
+/stow/rime/.local/share/fcitx5/rime/luna_pinyin.userdb/
+/stow/rime/.local/share/fcitx5/rime/sync/
+/stow/rime/.local/share/fcitx5/rime/user.yaml
