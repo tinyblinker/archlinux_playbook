@@ -1,4 +1,7 @@
 # <=> sudo pacman -Syu
+
+# TODO: TO split the playbook to multiple small files to
+# make it more readable
 - name: Keep Arch Linux up to date
   hosts: myhosts
   become: true
