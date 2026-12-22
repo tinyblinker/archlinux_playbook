@@ -32,7 +32,7 @@
     # sudo pacman -U ./<local-pkgs>
     - name: Install mihomo package
       community.general.pacman:
-        name: "{{ playbook_dir }}/secrets/my_pkgs/*mihomo*.pkg.tar.zst"
+        name: "{{ playbook_dir }}/secrets/*mihomo*.pkg.tar.zst"
         state: present
       changed_when: false
       failed_when: false
@@ -41,7 +41,7 @@
     - name: Check if mihomo package can be found by pacman
       ansible.builtin.command:
         argv: [pacman, -Q, mihomo]
-      register: mihomo_pkg
+      register: mihomo_pkg_flag
       changed_when: false
       failed_when: false
 
@@ -49,7 +49,7 @@
     - name: Report missing mihomo package
       ansible.builtin.debug:
         msg: "mihomo package not found by pacman; skipping installation"
-      when: mihomo_pkg.rc != 0
+      when: mihomo_pkg_flag.rc != 0
 
 - name: Enable system services
   hosts: myhosts
@@ -207,12 +207,11 @@
         value: "true"
         scope: global
 
-- name: Configure mihomo
+- name: Deploy mihomo
   hosts: myhosts
   become: true
   vars:
-    repo_dir: "{{ playbook_dir | dirname }}"
-    dotfiles_dir: "{{ repo_dir }}/stow"
+    dotfiles_dir: "{{ playbook_dir }}/../stow"
     mihomo_stow_config: "{{ dotfiles_dir }}/mihomo/etc/mihomo/config.yaml"
   tasks:
     - name: Load mihomo vault variables
@@ -220,28 +219,11 @@
         file: "{{ playbook_dir }}/vars/mihomo_vault.yaml"
       no_log: true
 
-    - name: Ensure mihomo stow package directory exists
-      ansible.builtin.file:
-        path: "{{ dotfiles_dir }}/mihomo/etc/mihomo"
-        state: directory
-        mode: "0755"
-      become: false
-
     - name: Render mihomo config into the stow package
       ansible.builtin.template:
         src: "{{ playbook_dir }}/templates/mihomo-config.yaml.j2"
         dest: "{{ mihomo_stow_config }}"
-        owner: root
-        group: root
-        mode: "0600"
       no_log: true
-      notify: Restart mihomo
-
-    - name: Check deployed mihomo config
-      ansible.builtin.stat:
-        path: /etc/mihomo/config.yaml
-        follow: false
-      register: mihomo_config
 
     - name: Remove non-stow mihomo config so stow can link it
       ansible.builtin.file:
@@ -297,18 +279,8 @@
   tasks:
     - name: Ensure GNU stow is installed
       community.general.pacman:
-        name: stow
         state: present
-      become: true
-
-    - name: Remove previously generated files from stow packages
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: absent
-      loop:
-        - "{{ dotfiles_dir }}/sway/.config/sway/machine.conf"
-        - "{{ dotfiles_dir }}/alacritty/.config/alacritty/machine.toml"
-        - "{{ dotfiles_dir }}/systemd/.config/systemd/user/sway-session.target.wants"
+        name: "stow"
 
     - name: Stow user configs
       ansible.builtin.command:
@@ -329,6 +301,7 @@
           - machine in ['hp_laptop', 'mini_pc']
         fail_msg: "machine must be hp_laptop or mini_pc"
 
+    # TODO:Do not copy them, please use the GNU stow to stow them altogether 
     - name: Deploy machine-specific sway config
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/machines/{{ machine }}/sway.conf"
@@ -345,13 +318,6 @@
       ansible.builtin.debug:
         msg: "Deployed machine profile: {{ machine }}"
 
-    - name: Ensure greetd stow package directory exists
-      ansible.builtin.file:
-        path: "{{ dotfiles_dir }}/greetd/etc/greetd"
-        state: directory
-        mode: "0755"
-      become: false
-
     - name: Render greetd config into the stow package
       ansible.builtin.template:
         src: "{{ playbook_dir }}/templates/greetd-config.toml.j2"
@@ -361,20 +327,8 @@
         mode: "0644"
       become: true
 
-    - name: Check /etc/greetd
-      ansible.builtin.stat:
-        path: /etc/greetd
-      register: greetd_stat
-
-    - name: Remove symlinked /etc/greetd
-      ansible.builtin.file:
-        path: /etc/greetd
-        state: absent
-      when:
-        - greetd_stat.stat.exists | default(false)
-        - greetd_stat.stat.islnk | default(false)
-      become: true
-
+    # TODO: all files are override by default, if exists files instead of a symlink, just mv them to bak
+    # this logic is simple but robust
     - name: Ensure /etc/greetd directory exists
       ansible.builtin.file:
         path: /etc/greetd
@@ -384,25 +338,8 @@
         mode: "0755"
       become: true
 
-    - name: Check deployed greetd config
-      ansible.builtin.stat:
-        path: /etc/greetd/config.toml
-        follow: false
-      register: greetd_config
-
-    - name: Remove non-stow greetd config so stow can link it
-      ansible.builtin.file:
-        path: /etc/greetd/config.toml
-        state: absent
-      when:
-        - greetd_config.stat.exists | default(false)
-        - >-
-          not (
-            greetd_config.stat.islnk | default(false)
-            and greetd_config.stat.lnk_source | default('') == greetd_stow_config
-          )
-      become: true
-
+    # TODO: consider conbine the greetd/mihomo's deployment through stow altogether,
+    # instead of stow them one by one
     - name: Stow greetd config into /
       ansible.builtin.command:
         argv:
@@ -416,11 +353,12 @@
       changed_when: "'LINK:' in stow_greetd.stderr"
       become: true
 
-    - name: Enable and start greetd after deploying its config
+    # TODO: seperate all the services to enable and configs to stow!
+    # we need to make it simple and clean
+    - name: Enable greetd after deploying its config
       ansible.builtin.systemd_service:
         name: greetd.service
         enabled: true
-        state: started
       become: true
 
     - name: Enable systemd user services
