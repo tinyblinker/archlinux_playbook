@@ -51,18 +51,17 @@
     # check id mihomo pkg is missing through "sudo pacman -Q <required packages>" 
     - name: Report missing mihomo package
       ansible.builtin.debug:
-        msg: "mihomo package not found by pacman; skipping installation"
+        msg: "mihomo package not found by pacman; please install it mannually"
       when: mihomo_pkg_flag.rc != 0
 
-- name: Enable system services
+- name: Manage systemd services
   hosts: myhosts
   become: true
-  vars:
-    wired_if: enp1s0
-    wireless_if: wlp2s0
-    ssh_allowed_cidr: 192.168.1.0/24
   tasks:
-    - name: Enable & start the ssh & firewall & power-profiles-daemon services
+    - name: Gather system service facts
+      ansible.builtin.service_facts:
+  
+    - name: Enable & Start sys-wide systemd services
       ansible.builtin.systemd_service:
         name: "{{ item }}"
         enabled: true
@@ -71,14 +70,39 @@
         - sshd.service
         - firewalld.service
         - power-profiles-daemon.service
+        - mihomo.service
+      when: "{{ item }} in ansible_facts.services"
 
-    - name: Enable but not start the greetd service
+
+    - name: Enable & Non-start sys-wide systemd services
       ansible.builtin.systemd_service:
         name: "{{ item }}"
         enabled: true
       loop:
         - greetd.service
+      when: "{{ item }} in ansible_facts.services"
 
+
+    - name: Warn if a service is missing
+      ansible.builtin.debug:
+        msg: "Systemd service {{ item }} not found!"
+      loop:
+        - sshd.service
+        - firewalld.service
+        - power-profiles-daemon.service
+        - mihomo.service
+        - greetd.service
+      when: "{{ item }} not in ansible_facts.services"
+
+    
+- name: Firewalld configuration
+  hosts: myhosts
+  become: true
+  vars:
+    wired_if: enp1s0
+    wireless_if: wlp2s0
+    ssh_allowed_cidr: 192.168.1.0/24
+  tasks:
     # sudo firewall-cmd --zone=home --set-target=REJECT --permanent
     - name: Set home firewall target to REJECT
       ansible.posix.firewalld:
@@ -125,7 +149,7 @@
         - { iface: "{{ wireless_if }}", zone: home }
       when: item.iface in ansible_facts['interfaces']
 
-- name: Configure snapper
+- name: Snapper configuration
   hosts: myhosts
   become: true
   tasks:
@@ -158,7 +182,7 @@
         - snapper-timeline.timer
         - snapper-cleanup.timer
 
-- name: Configure git and SSH
+- name: Git & ssh configuration
   hosts: myhosts
   vars:
     home_dir: "{{ ansible_facts['env']['HOME'] }}"
@@ -178,15 +202,15 @@
           - "{{ home_dir }}/.ssh/id_ed25519"
           - -N
           - ""
-        creates: "{{ home_dir }}/.ssh/id_ed25519"
+        creates: "{{ home_dir }}/.ssh/id_ed25519" # skip this task while files exists
 
-    - name: Set git user name
+    - name: Set git user name (global)
       community.general.git_config:
         name: user.name
         value: "{{ git_user_name }}"
         scope: global
 
-    - name: Set git user email
+    - name: Set git user email (global)
       community.general.git_config:
         name: user.email
         value: "{{ git_email }}"
@@ -210,11 +234,12 @@
         value: "true"
         scope: global
 
-- name: Deploy mihomo
+- name: Mihomo configuration
   hosts: myhosts
   become: true
   vars:
-    dotfiles_dir: "{{ playbook_dir }}/../stow"
+    repo_dir: "{{ playbook_dir | dirname }}"
+    dotfiles_dir: "{{ repo_dir }}/stow"
     mihomo_stow_config: "{{ dotfiles_dir }}/mihomo/etc/mihomo/config.yaml"
   tasks:
     - name: Load mihomo vault variables
@@ -245,22 +270,6 @@
       register: stow_mihomo
       changed_when: "'LINK:' in stow_mihomo.stderr"
 
-    - name: Gather system service facts
-      ansible.builtin.service_facts:
-
-    - name: Enable and start mihomo service
-      ansible.builtin.systemd_service:
-        name: mihomo.service
-        enabled: true
-        state: started
-      when: "'mihomo.service' in ansible_facts.services"
-
-    - name: Warn if mihomo service is missing
-      ansible.builtin.debug:
-        msg: >-
-          mihomo.service not found; install a mihomo package that provides
-          mihomo.service
-      when: "'mihomo.service' not in ansible_facts.services"
 
 - name: Deploy dotfiles with GNU stow
   hosts: myhosts
@@ -304,18 +313,18 @@
           - machine in ['hp_laptop', 'mini_pc']
         fail_msg: "machine must be hp_laptop or mini_pc"
 
-    # TODO:Do not copy them, please use the GNU stow to stow them altogether 
+    # DONE:Do not copy them, please use the GNU stow to stow them altogether 
     - name: Deploy machine-specific sway config
-      ansible.builtin.copy:
-        src: "{{ playbook_dir }}/machines/{{ machine }}/sway.conf"
-        dest: "{{ home_dir }}/.config/sway/machine.conf"
-        mode: "0644"
+      ansible.builtin.file:
+        src: "{{ dotfiles_dir }}/sway/.config/sway/machines/{{ machine }}/sway.conf"
+        dest: "{{ dotfiles_dir }}/sway/.config/sway/machine.conf"
+        state: link
 
     - name: Deploy machine-specific alacritty config
-      ansible.builtin.copy:
-        src: "{{ playbook_dir }}/machines/{{ machine }}/alacritty.toml"
-        dest: "{{ home_dir }}/.config/alacritty/machine.toml"
-        mode: "0644"
+      ansible.builtin.file:
+        src: "{{ dotfiles_dir }}/sway/.config/sway/machines/{{ machine }}/alacritty.toml"
+        dest: "{{ dotfiles_dir }}/sway/.config/sway/machine.toml"
+        state: link
 
     - name: Show selected machine profile
       ansible.builtin.debug:
