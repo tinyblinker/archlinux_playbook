@@ -1,6 +1,6 @@
 # <=> sudo pacman -Syu
 
-# TODO: TO split the playbook to multiple small files to
+# DONE: TO split the playbook to multiple small files to
 # make it more readable
 - name: Install & Remove packages
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/packages.yaml"
