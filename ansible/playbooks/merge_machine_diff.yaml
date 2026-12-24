@@ -5,32 +5,32 @@
     dotfiles_dir: "{{ repo_dir }}/stow"
     machine: hp_laptop
     home_dir: "{{ ansible_facts['env']['HOME'] }}"
-    tasks:
-      - names: Validate machine profile
-        ansible.builtin.assert:
-          that:
-            - machine in ['hp_laptop', 'mini_pc']
-          fail_msg: "machine must be hp_laptop or mini_pc"
+  tasks:
+    - names: Validate machine profile
+      ansible.builtin.assert:
+        that:
+          - machine in ['hp_laptop', 'mini_pc']
+        fail_msg: "machine must be hp_laptop or mini_pc"
 
-      # DONE:Do not copy them, please use the GNU stow to stow them altogether 
-      - name: Deploy machine-specific sway config
-        ansible.builtin.file:
-          src: "{{ dotfiles_dir }}/sway/.config/sway/machines/{{ machine }}/sway.conf"
-          dest: "{{ dotfiles_dir }}/sway/.config/sway/machine.conf"
-          state: link
+    # DONE:Do not copy them, please use the GNU stow to stow them altogether 
+    - name: Deploy machine-specific sway config
+      ansible.builtin.file:
+        src: "{{ dotfiles_dir }}/sway/.config/sway/machines/{{ machine }}/sway.conf"
+        dest: "{{ dotfiles_dir }}/sway/.config/sway/machine.conf"
+        state: link
   
-      - name: Deploy machine-specific alacritty config
-        ansible.builtin.file:
-          src: "{{ dotfiles_dir }}/sway/.config/sway/machines/{{ machine }}/alacritty.toml"
-          dest: "{{ dotfiles_dir }}/sway/.config/sway/machine.toml"
-          state: link
+    - name: Deploy machine-specific alacritty config
+      ansible.builtin.file:
+        src: "{{ dotfiles_dir }}/sway/.config/sway/machines/{{ machine }}/alacritty.toml"
+        dest: "{{ dotfiles_dir }}/sway/.config/sway/machine.toml"
+        state: link
+        
+    - name: Render greetd config into the stow package
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/templates/greetd-config.toml.j2"
+        dest: "{{ dotfiles_dir }}/greetd/etc/greetd/config.toml"
+      become: true
 
-      - name: Render greetd config into the stow package
-        ansible.builtin.template:
-          src: "{{ playbook_dir }}/templates/greetd-config.toml.j2"
-          dest: "{{ dotfiles_dir }}/greetd/etc/greetd/config.toml"
-        become: true
-
-      - name: Show selected machine profile
-        ansible.builtin.debug:
-          msg: "Rendered machine profile: {{ machine }}"
+    - name: Show selected machine profile
+      ansible.builtin.debug:
+        msg: "Rendered machine profile: {{ machine }}"
