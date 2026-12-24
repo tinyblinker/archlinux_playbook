@@ -1,0 +1,53 @@
+- name: Manage systemd services
+  hosts: myhosts
+  become: true
+  tasks:
+    - name: Gather system service facts
+      ansible.builtin.service_facts:
+  
+    - name: Enable & Start sys-wide systemd services
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop:
+        - sshd.service
+        - firewalld.service
+        - power-profiles-daemon.service
+        - mihomo.service
+        - snapper-timeline.timer
+        - snapper-cleanup.timer
+      when: "{{ item }} in ansible_facts.services"
+
+    - name: Enable & Non-start sys-wide systemd services
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+      loop:
+        - greetd.service
+      when: "{{ item }} in ansible_facts.services"
+      
+    - name: Enable systemd user services
+      ansible.builtin.systemd_service:
+        scope: user
+        daemon_reload: true
+        name: "{{ item }}"
+        enabled: true
+      loop:
+        - fcitx5.service
+        - polkit-gnome-authentication-agent-1.service
+        - mako.service
+
+    - name: Warn if a service is missing
+      ansible.builtin.debug:
+        msg: "Systemd service {{ item }} not found!"
+      loop:
+        - fcitx5.service
+        - polkit-gnome-authentication-agent-1.service
+        - mako.service
+        - sshd.service
+        - firewalld.service
+        - power-profiles-daemon.service
+        - mihomo.service
+        - greetd.service
+      when: "{{ item }} not in ansible_facts.services"

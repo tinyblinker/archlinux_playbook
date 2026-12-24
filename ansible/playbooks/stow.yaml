@@ -1,0 +1,54 @@
+- name: Deploy dotfiles with GNU stow
+  hosts: myhosts
+  vars:
+    repo_dir: "{{ playbook_dir | dirname }}"
+    dotfiles_dir: "{{ repo_dir }}/stow"
+    machine: hp_laptop
+    home_dir: "{{ ansible_facts['env']['HOME'] }}"
+    greetd_stow_config: "{{ dotfiles_dir }}/greetd/etc/greetd/config.toml"
+    stow_user_packages:
+      - sway
+      - mako
+      - systemd
+      - alacritty
+      - systemd_user_environment
+      - fuzzel
+      - rime
+      - bash
+    stow_system_packages:
+      - mihomo
+      - greetd
+  tasks:
+    - name: Ensure GNU stow is installed
+      community.general.pacman:
+        state: present
+        name: "stow"
+
+    - name: Stow user configs
+      ansible.builtin.command:
+        argv:
+          - stow
+          - "--dir={{ dotfiles_dir }}"
+          - "--target={{ home_dir }}"
+          - "--no-folding"
+          - "--verbose=1"
+          - "{{ item }}"
+      loop: "{{ stow_user_packages }}"
+      changed_when: "'LINK:' in stow_user.stderr"
+
+    # TODO: all files are override by default, if exists files instead of a symlink, just mv them to bak
+    # this logic is simple but robust
+    # TODO: consider conbine the greetd/mihomo's deployment through stow altogether,
+    # instead of stow them one by one
+    - name: Stow greetd config into /
+      ansible.builtin.command:
+        argv:
+          - stow
+          - "--dir={{ dotfiles_dir }}"
+          - "--target=/"
+          - "--no-folding"
+          - "--verbose=1"
+          - greetd
+      loop: "{{ stow_system_packages }}"
+      changed_when: "'LINK:' in stow_greetd.stderr"
+      become: true

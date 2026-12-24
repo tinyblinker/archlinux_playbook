@@ -1,0 +1,51 @@
+- name: Git & ssh configuration
+  hosts: myhosts
+  vars:
+    home_dir: "{{ ansible_facts['env']['HOME'] }}"
+    git_user_name: tinyblinker
+    git_email: tinyorg666@outlook.com
+  tasks:
+    # skip the ssh-keygen when the "{{ home_dir }}/.ssh/id_ed25519" exists
+    - name: Generate ed25519 SSH key
+      ansible.builtin.command:
+        argv:
+          - ssh-keygen
+          - -t
+          - ed25519
+          - -C
+          - "{{ git_email }}"
+          - -f
+          - "{{ home_dir }}/.ssh/id_ed25519"
+          - -N
+          - ""
+        creates: "{{ home_dir }}/.ssh/id_ed25519" # skip this task while files exists
+
+    - name: Set git user name (global)
+      community.general.git_config:
+        name: user.name
+        value: "{{ git_user_name }}"
+        scope: global
+
+    - name: Set git user email (global)
+      community.general.git_config:
+        name: user.email
+        value: "{{ git_email }}"
+        scope: global
+
+    - name: Use SSH signing for git
+      community.general.git_config:
+        name: gpg.format
+        value: ssh
+        scope: global
+
+    - name: Set git signing key
+      community.general.git_config:
+        name: user.signingKey
+        value: "{{ home_dir }}/.ssh/id_ed25519.pub"
+        scope: global
+
+    - name: Enable git commit signing
+      community.general.git_config:
+        name: commit.gpgSign
+        value: "true"
+        scope: global

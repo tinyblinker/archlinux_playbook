@@ -1,0 +1,53 @@
+- name: Firewalld configuration
+  hosts: myhosts
+  become: true
+  vars:
+    wired_if: enp1s0
+    wireless_if: wlp2s0
+    ssh_allowed_cidr: 192.168.1.0/24
+  tasks:
+    # sudo firewall-cmd --zone=home --set-target=REJECT --permanent
+    - name: Set home firewall target to REJECT
+      ansible.posix.firewalld:
+        zone: home
+        target: "%%REJECT%%"
+        state: present
+        permanent: true
+        immediate: true
+
+    # sudo firewall-cmd --zone=home --remove-service=mdns
+    # sudo firewall-cmd --zone=home --remove-service=samba-client
+    # sudo firewall-cmd --zone=home --remove-service=ssh    
+    - name: Remove services from home firewall zone
+      ansible.posix.firewalld:
+        zone: home
+        service: "{{ item }}"
+        state: disabled
+        permanent: true
+        immediate: true
+      loop:
+        - mdns
+        - samba-client
+        - ssh
+
+    # sudo firewall-cmd --zone=home --add-rich-rule='rule family="ipv4" source address="192.168.1.0/24" service name="ssh" accept'
+    - name: Allow SSH from LAN in home firewall zone
+      ansible.posix.firewalld:
+        zone: home
+        rich_rule: 'rule family="ipv4" source address="{{ ssh_allowed_cidr }}" service name="ssh" accept'
+        state: enabled
+        permanent: true
+        immediate: true
+
+    # wired_if & wireless_if 's firewalld configs
+    - name: Assign network interfaces to firewall zones
+      ansible.posix.firewalld:
+        zone: "{{ item.zone }}"
+        interface: "{{ item.iface }}"
+        state: enabled
+        permanent: true
+        immediate: true
+      loop:
+        - { iface: "{{ wired_if }}", zone: home }
+        - { iface: "{{ wireless_if }}", zone: home }
+      when: item.iface in ansible_facts['interfaces']

@@ -1,0 +1,28 @@
+- name: Install & Remove packages
+  hosts: myhosts
+  become: true
+  vars_files:
+    - "{{ playbook_dir }}/vars/packages.yaml"
+  tasks:
+  
+    - name: Full system upgrade
+      community.general.pacman:
+        update_cache: true
+        upgrade: true
+
+    # <=> sudo pacman -S {{ install_packages }}
+    - name: Install packages
+      community.general.pacman:
+        state: present
+        name: "{{ item }}"
+      loop:  
+        - "{{ install_packages }}"
+        - "{{ playbook_dir }}/secrets/*mihomo*.pkg.tar.zst"
+
+    # <=> sudo pacman -Rns {{ remove_packages }}
+    - name: Remove redundant packages
+      community.general.pacman:
+        state: absent
+        name: "{{ remove_packages }}"
+        extra_args: --recursive
+        remove_nosave: true
