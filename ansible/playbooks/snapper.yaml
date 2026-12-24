@@ -17,7 +17,7 @@
         path: /etc/snapper/configs/home
       register: snapper_home
 
-    - name: Remove snapper home config
+    - name: (If exists) Remove snapper home config
       ansible.builtin.command:
         argv: [snapper, -c, home, delete-config]
       when: snapper_home.stat.exists

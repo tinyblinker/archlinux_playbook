@@ -2,27 +2,35 @@
 
 # DONE: TO split the playbook to multiple small files to
 # make it more readable
+# Ok!
 - name: Install & Remove packages
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/packages.yaml"
 
+# Ok!
 - name: Firewalld configuration
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/firewalld.yaml"
 
+# Ok!
 - name: Snapper configuration
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/snapper.yaml"
 
+# Ok!
 - name: Git & ssh configuration
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/git_ssh.yaml"
 
+# Ok!
 - name: Render mihomo configuration to stow/
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/mihomo.yaml"
 
+# Ok!
 - name: Deploy all the GNU stow pkgs
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/stow.yaml"
   
-- name: Render machine-specific profiles to stow/
+# Ok!
+- name: Merge machine-specific profiles to stow/
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/merge_machine_diff.yaml"
 
+# Ok!
 - name: Manage systemd services
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/services.yaml"
 

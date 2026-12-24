@@ -4,6 +4,12 @@
 
 Hi there, it's tinyblinker here. That codes are as the most powerful docs!
 
+* Principle
+
+With small playbooks which do their small atomic parts the best.
+Keep it simple & stupid.
+Throw clear & useful error msg first, instead of trying to handle everything for my user(Or the codes shall be confused).
+
 * Requirements
 
 - Arch Linux

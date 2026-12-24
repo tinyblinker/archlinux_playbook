@@ -5,7 +5,6 @@
     dotfiles_dir: "{{ repo_dir }}/stow"
     machine: hp_laptop
     home_dir: "{{ ansible_facts['env']['HOME'] }}"
-    greetd_stow_config: "{{ dotfiles_dir }}/greetd/etc/greetd/config.toml"
     tasks:
       - names: Validate machine profile
         ansible.builtin.assert:
@@ -29,7 +28,7 @@
       - name: Render greetd config into the stow package
         ansible.builtin.template:
           src: "{{ playbook_dir }}/templates/greetd-config.toml.j2"
-          dest: "{{ greetd_stow_config }}"
+          dest: "{{ dotfiles_dir }}/greetd/etc/greetd/config.toml"
         become: true
 
       - name: Show selected machine profile

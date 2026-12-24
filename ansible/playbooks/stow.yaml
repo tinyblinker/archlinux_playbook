@@ -3,7 +3,6 @@
   vars:
     repo_dir: "{{ playbook_dir | dirname }}"
     dotfiles_dir: "{{ repo_dir }}/stow"
-    machine: hp_laptop
     home_dir: "{{ ansible_facts['env']['HOME'] }}"
     greetd_stow_config: "{{ dotfiles_dir }}/greetd/etc/greetd/config.toml"
     stow_user_packages:
@@ -24,6 +23,7 @@
         state: present
         name: "stow"
 
+    # DONE:let it just fail when files' exists
     - name: Stow user configs
       ansible.builtin.command:
         argv:
@@ -34,11 +34,10 @@
           - "--verbose=1"
           - "{{ item }}"
       loop: "{{ stow_user_packages }}"
-      changed_when: "'LINK:' in stow_user.stderr"
 
-    # TODO: all files are override by default, if exists files instead of a symlink, just mv them to bak
+    # DONE: all files are override by default, if exists files instead of a symlink, just mv them to bak
     # this logic is simple but robust
-    # TODO: consider conbine the greetd/mihomo's deployment through stow altogether,
+    # DONE: consider conbine the greetd/mihomo's deployment through stow altogether,
     # instead of stow them one by one
     - name: Stow greetd config into /
       ansible.builtin.command:
@@ -48,7 +47,6 @@
           - "--target=/"
           - "--no-folding"
           - "--verbose=1"
-          - greetd
+          - "{{ item }}"
       loop: "{{ stow_system_packages }}"
-      changed_when: "'LINK:' in stow_greetd.stderr"
       become: true
