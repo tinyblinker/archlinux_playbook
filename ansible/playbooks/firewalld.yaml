@@ -13,7 +13,7 @@
         target: "%%REJECT%%"
         state: present
         permanent: true
-        immediate: true
+        immediate: false # cannot be immediate: Please be careful, reload mannually please
 
     # sudo firewall-cmd --zone=home --remove-service=mdns
     # sudo firewall-cmd --zone=home --remove-service=samba-client
@@ -50,4 +50,11 @@
       loop:
         - { iface: "{{ wired_if }}", zone: home }
         - { iface: "{{ wireless_if }}", zone: home }
-      when: item.iface in ansible_facts['interfaces']
+
+    - name: Apply permanent firewall configuration for specific settings
+      ansible.builtin.command:
+        argv:
+          - firewall-cmd
+          - --reload
+      become: true
+
