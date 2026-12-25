@@ -1,5 +1,5 @@
 # Shared variables for all playbooks
-ansible_dir: "{{ playbook_dir }}/../"
+ansible_dir: "{{ playbook_dir }}/.."
 stow_pkgs_dir: "{{ ansible_dir }}/../stow"
 home_dir: "{{ ansible_facts['env']['HOME'] }}"
 machine: hp_laptop
