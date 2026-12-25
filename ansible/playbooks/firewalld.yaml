@@ -1,10 +1,8 @@
 - name: Firewalld configuration
   hosts: myhosts
   become: true
-  vars:
-    wired_if: enp1s0
-    wireless_if: wlp2s0
-    ssh_allowed_cidr: 192.168.1.0/24
+  vars_files:
+    - "{{ playbook_dir }}/../vars/all_vars.yaml"
   tasks:
     # sudo firewall-cmd --zone=home --set-target=REJECT --permanent
     - name: Set home firewall target to REJECT

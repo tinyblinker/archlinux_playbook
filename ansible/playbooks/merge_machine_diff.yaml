@@ -1,10 +1,7 @@
 - name: Merge machine-specific profiles into "stow packages"
   hosts: myhosts
-  vars:
-    repo_dir: "{{ playbook_dir | dirname }}"
-    dotfiles_dir: "{{ repo_dir }}/stow"
-    machine: hp_laptop
-    home_dir: "{{ ansible_facts['env']['HOME'] }}"
+  vars_files:
+    - "{{ playbook_dir }}/../vars/all_vars.yaml"
   tasks:
     - name: Validate machine profile
       ansible.builtin.assert:
@@ -15,20 +12,20 @@
     # DONE:Do not copy them, please use the GNU stow to stow them altogether 
     - name: Deploy machine-specific sway config
       ansible.builtin.file:
-        src: "{{ dotfiles_dir }}/sway/.config/sway/machines/{{ machine }}/sway.conf"
-        dest: "{{ dotfiles_dir }}/sway/.config/sway/machine.conf"
+        src: "{{ stow_pkgs_dir }}/sway/.config/sway/machines/{{ machine }}/sway.conf"
+        dest: "{{ stow_pkgs_dir }}/sway/.config/sway/machine.conf"
         state: link
   
     - name: Deploy machine-specific alacritty config
       ansible.builtin.file:
-        src: "{{ dotfiles_dir }}/sway/.config/sway/machines/{{ machine }}/alacritty.toml"
-        dest: "{{ dotfiles_dir }}/sway/.config/sway/machine.toml"
+        src: "{{ stow_pkgs_dir }}/sway/.config/sway/machines/{{ machine }}/alacritty.toml"
+        dest: "{{ stow_pkgs_dir }}/sway/.config/sway/machine.toml"
         state: link
         
     - name: Render greetd config into the stow package
       ansible.builtin.template:
         src: "{{ playbook_dir }}/templates/greetd-config.toml.j2"
-        dest: "{{ dotfiles_dir }}/greetd/etc/greetd/config.toml"
+        dest: "{{ stow_pkgs_dir }}/greetd/etc/greetd/config.toml"
       become: true
 
     - name: Show selected machine profile

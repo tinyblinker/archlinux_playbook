@@ -1,22 +1,7 @@
 - name: Deploy dotfiles with GNU stow
   hosts: myhosts
-  vars:
-    repo_dir: "{{ playbook_dir | dirname }}"
-    dotfiles_dir: "{{ repo_dir }}/stow"
-    home_dir: "{{ ansible_facts['env']['HOME'] }}"
-    greetd_stow_config: "{{ dotfiles_dir }}/greetd/etc/greetd/config.toml"
-    stow_user_packages:
-      - sway
-      - mako
-      - systemd
-      - alacritty
-      - systemd_user_environment
-      - fuzzel
-      - rime
-      - bash
-    stow_system_packages:
-      - mihomo
-      - greetd
+  vars_files:
+    - "{{ playbook_dir }}/../vars/all_vars.yaml"
   tasks:
     - name: Ensure GNU stow is installed
       community.general.pacman:
@@ -28,7 +13,7 @@
       ansible.builtin.command:
         argv:
           - stow
-          - "--dir={{ dotfiles_dir }}"
+          - "--dir={{ stow_pkgs_dir }}"
           - "--target={{ home_dir }}"
           - "--no-folding"
           - "--verbose=1"
@@ -43,7 +28,7 @@
       ansible.builtin.command:
         argv:
           - stow
-          - "--dir={{ dotfiles_dir }}"
+          - "--dir={{ stow_pkgs_dir }}"
           - "--target=/"
           - "--no-folding"
           - "--verbose=1"

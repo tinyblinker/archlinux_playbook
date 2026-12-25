@@ -1,0 +1,127 @@
+# Shared variables for all playbooks
+ansible_dir: "{{ playbook_dir }}/../"
+stow_pkgs_dir: "{{ ansible_dir }}/../stow"
+home_dir: "{{ ansible_facts['env']['HOME'] }}"
+machine: hp_laptop
+
+# Firewalld
+wired_if: enp1s0
+wireless_if: wlp2s0
+ssh_allowed_cidr: 192.168.1.0/24
+
+# Git & SSH
+git_user_name: tinyblinker
+git_email: tinyorg666@outlook.com
+
+# Mihomo
+mihomo_stow_config: "{{ stow_pkgs_dir }}/mihomo/etc/mihomo/config.yaml"
+
+# Packages
+install_packages:
+  # Base tools
+  - which
+  - rsync
+  - bat
+  # Shell and terminal
+  - alacritty
+  # Sway desktop (sway ships swaybar and swaymsg)
+  - sway
+  - mako
+  - libnotify
+  - brightnessctl
+  - swayidle
+  - swaybg
+  - swaylock
+  - fuzzel
+  - polkit-gnome
+  - grim
+  - slurp
+  - wl-clipboard
+  - playerctl
+  - power-profiles-daemon
+  - wireplumber
+  - pipewire
+  - pipewire-pulse
+  - pipewire-audio
+  # XDG portals
+  - xdg-desktop-portal
+  - xdg-desktop-portal-gtk
+  - xdg-desktop-portal-wlr
+  # Input method
+  - fcitx5-im
+  - fcitx5-rime
+  # Editor and development
+  - vim
+  - emacs-wayland
+  - git
+  - base-devel
+  - gcc
+  - gdb
+  - make
+  - man
+  - man-pages
+  - rustup
+  # Fonts
+  - ttf-jetbrains-mono
+  - ttf-jetbrains-mono-nerd
+  - ttf-iosevka-nerd
+  # System tools
+  - fastfetch
+  - btop
+  - rocm-smi-lib
+  - openssh
+  - firefox
+  - firewalld
+  - snapper
+  # Login manager
+  - greetd
+  - greetd-tuigreet
+  # package manager
+  - nix
+  # Misc
+  - stow
+  - flatpak
+  - ripgrep
+  - grim
+  - slurp
+  - distrobox
+  - docker
+  - podman
+remove_packages:
+  - ly
+  - foot
+  - wmenu
+  - nano
+  - waybar
+  - swaync
+  - swayosd
+  - sops
+  - age
+
+# Systemd services
+systemd_user_services:
+  - fcitx5.service
+  - polkit-gnome-authentication-agent-1.service
+  - mako.service
+systemd_system_services:
+  - sshd.service
+  - firewalld.service
+  - power-profiles-daemon.service
+  - mihomo.service
+  - greetd.service
+  - snapper-timeline.timer
+  - snapper-cleanup.timer
+
+# Stow packages
+stow_user_packages:
+  - sway
+  - mako
+  - systemd
+  - alacritty
+  - systemd_user_environment
+  - fuzzel
+  - rime
+  - bash
+stow_system_packages:
+  - mihomo
+  - greetd

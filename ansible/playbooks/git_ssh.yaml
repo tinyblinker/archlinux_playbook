@@ -1,9 +1,7 @@
 - name: Git & ssh configuration
   hosts: myhosts
-  vars:
-    home_dir: "{{ ansible_facts['env']['HOME'] }}"
-    git_user_name: tinyblinker
-    git_email: tinyorg666@outlook.com
+  vars_files:
+    - "{{ playbook_dir }}/../vars/all_vars.yaml"
   tasks:
     # skip the ssh-keygen when the "{{ home_dir }}/.ssh/id_ed25519" exists
     - name: Generate ed25519 SSH key

@@ -1,16 +1,14 @@
 - name: Render mihomo configs to stow/ 
   hosts: myhosts
   become: true
-  vars:
-    repo_dir: "{{ playbook_dir | dirname }}"
-    dotfiles_dir: "{{ repo_dir }}/stow"
-    mihomo_stow_config: "{{ dotfiles_dir }}/mihomo/etc/mihomo/config.yaml"
+  vars_files:
+    - "{{ playbook_dir }}/../vars/all_vars.yaml"
   tasks:
     - name: Load mihomo vault variables
       ansible.builtin.include_vars:
-        file: "{{ playbook_dir }}/vars/mihomo_vault.yaml"
+        file: "{{ ansible_dir }}/vars/mihomo_vault.yaml"
 
     - name: Render mihomo config into the stow package
       ansible.builtin.template:
-        src: "{{ playbook_dir }}/templates/mihomo-config.yaml.j2"
+        src: "{{ ansible_dir }}/templates/mihomo-config.yaml.j2"
         dest: "{{ mihomo_stow_config }}"

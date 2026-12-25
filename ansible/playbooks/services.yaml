@@ -1,19 +1,8 @@
 - name: Manage systemd services
   hosts: myhosts
   become: true
-  vars:
-    systemd_user_services:
-      - fcitx5.service
-      - polkit-gnome-authentication-agent-1.service
-      - mako.service    
-    systemd_system_services:
-      - sshd.service
-      - firewalld.service
-      - power-profiles-daemon.service
-      - mihomo.service
-      - greetd.service              
-      - snapper-timeline.timer
-      - snapper-cleanup.timer
+  vars_files:
+    - "{{ playbook_dir }}/../vars/all_vars.yaml"
   tasks:
     - name: Gather system service facts
       ansible.builtin.service_facts:
