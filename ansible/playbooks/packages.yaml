@@ -92,10 +92,13 @@
     - name: Install packages
       community.general.pacman:
         state: present
+        name: "{{ install_packages }}"
+
+    - name: Install local mihomo package
+      community.general.pacman:
+        state: present
         name: "{{ item }}"
-      loop:  
-        - "{{ install_packages }}"
-        - "{{ playbook_dir }}/secrets/*mihomo*.pkg.tar.zst"
+      loop: "{{ query('fileglob', playbook_dir + '/../secrets/*mihomo*.pkg.tar.zst') }}"
 
     # <=> sudo pacman -Rns {{ remove_packages }}
     - name: Remove redundant packages
