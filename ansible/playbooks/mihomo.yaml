@@ -4,8 +4,10 @@
     - name: Load mihomo vault variables
       ansible.builtin.include_vars:
         file: "{{ ansible_dir }}/vars/mihomo_vault.yaml"
+      no_log: false
 
     - name: Render mihomo config into the stow package
       ansible.builtin.template:
         src: "{{ ansible_dir }}/templates/mihomo-config.yaml.j2"
         dest: "{{ mihomo_stow_config }}"
+      no_log: false

@@ -6,6 +6,7 @@
         that:
           - machine in ['hp_laptop', 'mini_pc']
         fail_msg: "machine must be hp_laptop or mini_pc"
+        msg: "Deploy machine is {{ machine }}"
 
     - name: Deploy machine-specific configs
       ansible.builtin.file:
