@@ -16,7 +16,7 @@ Throw clear & useful error msg first, instead of trying to handle everything for
 - Ansible
 - sudo
 - Internet
-- Keep =ansible/.vault-pass= in the repo
+- Keep secrets out of git; place local secret files in =ansible/secrets/=
 
 * Deploy
 

@@ -1,5 +1,7 @@
-# Local Ansible Vault password
+# Local secrets (keep the directory, ignore its contents)
 /ansible/.vault-pass
+/ansible/secrets/*
+!/ansible/secrets/.gitkeep
 
 # Generated selected machine profiles
 /stow/sway/.config/sway/machine.conf
@@ -16,7 +18,6 @@
 
 # Runtime files
 /pkgs/
-/ansible/secrets/
 /stow/rime/.local/share/fcitx5/rime/build/
 /stow/rime/.local/share/fcitx5/rime/installation.yaml
 /stow/rime/.local/share/fcitx5/rime/luna_pinyin.userdb/
