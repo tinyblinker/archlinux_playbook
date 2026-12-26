@@ -18,9 +18,6 @@ mihomo_stow_config: "{{ stow_pkgs_dir }}/mihomo/etc/mihomo/config.yaml"
 
 # Packages
 install_packages:
-  # Base tools
-  - rsync
-  - bat
   # Shell and terminal
   - alacritty
   # Sway desktop (sway ships swaybar and swaymsg)
