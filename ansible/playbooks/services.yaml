@@ -4,27 +4,42 @@
   vars_files:
     - "{{ playbook_dir }}/../vars/all_vars.yaml"
   tasks:
-    - name: Gather system service facts
-      ansible.builtin.service_facts:
-
-    - name: Fails if a service is missing
-      ansible.builtin.assert:
-        that:
-          - item in ansible_facts.services
-        fail_msg: "Systemd service '{{ item }}' not found!"
-        success_msg: "Systemd service '{{ item }}' exists."
-      loop: "{{ systemd_system_services + systemd_user_services }}"
-
-    - name: Enable & Non-Start sys-wide systemd services
+    - name: Enable & Start sys-wide systemd services
       ansible.builtin.systemd_service:
+        scope: system
         name: "{{ item }}"
+        daemon_reload: true
         enabled: true
-      loop: "{{ systemd_system_services }}"
+        state: started
+      loop: "{{ systemd_system_services_enabled }}"
+      become: true
 
-    - name: Enable systemd user services
+    - name: Disable & Stop sys-wide systemd services
+      ansible.builtin.systemd_service:
+        scope: system
+        name: "{{ item }}"
+        daemon_reload: true
+        enabled: false
+        state: stopped
+      loop: "{{ systemd_system_services_disabled }}"
+      become: true
+
+    - name: Enable & Start systemd user services
       ansible.builtin.systemd_service:
         scope: user
-        daemon_reload: true
         name: "{{ item }}"
+        daemon_reload: true
         enabled: true
-      loop: "{{ systemd_user_services }}"
+        state: started
+      loop: "{{ systemd_user_services_enabled }}"
+      become: false
+
+    - name: Disable & Stop systemd user services
+      ansible.builtin.systemd_service:
+        scope: user
+        name: "{{ item }}"
+        daemon_reload: true
+        enabled: false
+        state: stopped
+      loop: "{{ systemd_user_services_disabled }}"
+      become: false

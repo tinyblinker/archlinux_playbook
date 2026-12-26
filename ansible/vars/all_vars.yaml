@@ -99,11 +99,14 @@ remove_packages:
   - age
 
 # Systemd services
-systemd_user_services:
+# *_enabled: enabled and started (--now)
+# *_disabled: disabled and stopped (--now)
+systemd_user_services_enabled:
   - fcitx5.service
   - polkit-gnome-authentication-agent-1.service
   - mako.service
-systemd_system_services:
+systemd_user_services_disabled: []
+systemd_system_services_enabled:
   - sshd.service
   - firewalld.service
   - power-profiles-daemon.service
@@ -111,6 +114,8 @@ systemd_system_services:
   - greetd.service
   - snapper-timeline.timer
   - snapper-cleanup.timer
+systemd_system_services_disabled:
+  - seatd.service
 
 # Stow packages
 stow_user_packages:
