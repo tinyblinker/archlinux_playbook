@@ -36,8 +36,6 @@ install_packages:
   - slurp
   - playerctl
   - power-profiles-daemon
-  # Package manager
-  - nix
   # Audio
   - wireplumber
   - pipewire
