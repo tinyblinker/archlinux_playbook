@@ -1,7 +1,5 @@
 - name: Merge machine-specific profiles into "stow packages"
   hosts: myhosts
-  vars_files:
-    - "{{ playbook_dir }}/../vars/all_vars.yaml"
   tasks:
     - name: Validate machine profile
       ansible.builtin.assert:
@@ -9,29 +7,24 @@
           - machine in ['hp_laptop', 'mini_pc']
         fail_msg: "machine must be hp_laptop or mini_pc"
 
-    # DONE:Do not copy them, please use the GNU stow to stow them altogether 
-    - name: Deploy machine-specific sway config
+    - name: Deploy machine-specific configs
       ansible.builtin.file:
-        src: "{{ stow_pkgs_dir }}/sway/.config/sway/machines/{{ machine }}/sway.conf"
-        dest: "{{ stow_pkgs_dir }}/sway/.config/sway/machine.conf"
-        force: yes
+        src: "{{ stow_pkgs_dir }}/{{ item.pkg }}/{{ item.src }}/{{ machine }}/{{ item.file }}"
+        dest: "{{ stow_pkgs_dir }}/{{ item.pkg }}/{{ item.dest }}"
+        force: true
         follow: false
         state: link
-  
-    - name: Deploy machine-specific alacritty config
-      ansible.builtin.file:
-        src: "{{ stow_pkgs_dir }}/alacritty/.config/alacritty/machines/{{ machine }}/alacritty.toml"
-        dest: "{{ stow_pkgs_dir }}/alacritty/.config/alacritty/machine.toml"
-        force: yes
-        follow: false
-        state: link
-        
+      loop:
+        - pkg: sway
+          src: .config/sway/machines
+          dest: .config/sway/machine.conf
+          file: sway.conf
+        - pkg: alacritty
+          src: .config/alacritty/machines
+          dest: .config/alacritty/machine.toml
+          file: alacritty.toml
+
     - name: Render greetd config into the stow package
       ansible.builtin.template:
         src: "{{ ansible_dir }}/templates/greetd-config.toml.j2"
         dest: "{{ stow_pkgs_dir }}/greetd/etc/greetd/config.toml"
-      become: true
-
-    - name: Show selected machine profile
-      ansible.builtin.debug:
-        msg: "Rendered machine profile: {{ machine }}"

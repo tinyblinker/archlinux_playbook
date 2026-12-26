@@ -1,8 +1,5 @@
 - name: Manage systemd services
   hosts: myhosts
-  become: true
-  vars_files:
-    - "{{ playbook_dir }}/../vars/all_vars.yaml"
   tasks:
     - name: Enable & Start sys-wide systemd services
       ansible.builtin.systemd_service:
@@ -32,7 +29,6 @@
         enabled: true
         state: started
       loop: "{{ systemd_user_services_enabled }}"
-      become: false
 
     - name: Disable & Stop systemd user services
       ansible.builtin.systemd_service:
@@ -42,4 +38,3 @@
         enabled: false
         state: stopped
       loop: "{{ systemd_user_services_disabled }}"
-      become: false

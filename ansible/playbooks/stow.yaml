@@ -1,14 +1,6 @@
 - name: Deploy dotfiles with GNU stow
   hosts: myhosts
-  vars_files:
-    - "{{ playbook_dir }}/../vars/all_vars.yaml"
   tasks:
-    - name: Ensure GNU stow is installed
-      community.general.pacman:
-        state: present
-        name: "stow"
-
-    # DONE:let it just fail when files' exists
     - name: Stow user configs
       ansible.builtin.command:
         argv:
@@ -20,11 +12,7 @@
           - "{{ item }}"
       loop: "{{ stow_user_packages }}"
 
-    # DONE: all files are override by default, if exists files instead of a symlink, just mv them to bak
-    # this logic is simple but robust
-    # DONE: consider conbine the greetd/mihomo's deployment through stow altogether,
-    # instead of stow them one by one
-    - name: Stow greetd config into /
+    - name: Stow system configs into /
       ansible.builtin.command:
         argv:
           - stow

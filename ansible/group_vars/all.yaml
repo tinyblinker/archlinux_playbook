@@ -77,18 +77,17 @@ install_packages:
   - greetd
   - greetd-tuigreet
   # package manager
-  - nix
+  # - nix
   # Misc
   - stow
   - flatpak
   - ripgrep
-  - grim
-  - slurp
   - distrobox
   - docker
   - podman
 remove_packages:
   - ly
+  - firefox
   - foot
   - wmenu
   - nano

@@ -1,8 +1,5 @@
-- name: Render mihomo configs to stow/ 
+- name: Render mihomo configs to stow/
   hosts: myhosts
-  become: true
-  vars_files:
-    - "{{ playbook_dir }}/../vars/all_vars.yaml"
   tasks:
     - name: Load mihomo vault variables
       ansible.builtin.include_vars:

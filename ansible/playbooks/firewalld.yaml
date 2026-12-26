@@ -1,8 +1,5 @@
 - name: Firewalld configuration
   hosts: myhosts
-  become: true
-  vars_files:
-    - "{{ playbook_dir }}/../vars/all_vars.yaml"
   tasks:
     # sudo firewall-cmd --zone=home --set-target=REJECT --permanent
     - name: Set home firewall target to REJECT
@@ -11,11 +8,12 @@
         target: "%%REJECT%%"
         state: present
         permanent: true
-        immediate: false # cannot be immediate: Please be careful, reload mannually please
+        immediate: false # cannot be immediate: Please be careful, reload manually please
+      become: true
 
     # sudo firewall-cmd --zone=home --remove-service=mdns
     # sudo firewall-cmd --zone=home --remove-service=samba-client
-    # sudo firewall-cmd --zone=home --remove-service=ssh    
+    # sudo firewall-cmd --zone=home --remove-service=ssh
     - name: Remove services from home firewall zone
       ansible.posix.firewalld:
         zone: home
@@ -27,6 +25,7 @@
         - mdns
         - samba-client
         - ssh
+      become: true
 
     # sudo firewall-cmd --zone=home --add-rich-rule='rule family="ipv4" source address="192.168.1.0/24" service name="ssh" accept'
     - name: Allow SSH from LAN in home firewall zone
@@ -36,6 +35,7 @@
         state: enabled
         permanent: true
         immediate: true
+      become: true
 
     # wired_if & wireless_if 's firewalld configs
     - name: Assign network interfaces to firewall zones
@@ -48,6 +48,7 @@
       loop:
         - { iface: "{{ wired_if }}", zone: home }
         - { iface: "{{ wireless_if }}", zone: home }
+      become: true
 
     - name: Apply permanent firewall configuration for specific settings
       ansible.builtin.command:
@@ -55,4 +56,3 @@
           - firewall-cmd
           - --reload
       become: true
-

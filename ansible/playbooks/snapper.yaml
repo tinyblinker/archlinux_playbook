@@ -1,23 +1,14 @@
 - name: Snapper configuration
   hosts: myhosts
-  become: true
   tasks:
-    - name: Check snapper root config
-      ansible.builtin.stat:
-        path: /etc/snapper/configs/root
-      register: snapper_root
-
     - name: Create snapper root config
       ansible.builtin.command:
         argv: [snapper, -c, root, create-config, /]
-      when: not snapper_root.stat.exists
+        creates: /etc/snapper/configs/root
+      become: true
 
-    - name: Check snapper home config
-      ansible.builtin.stat:
-        path: /etc/snapper/configs/home
-      register: snapper_home
-
-    - name: (If exists) Remove snapper home config
+    - name: Remove snapper home config if it exists
       ansible.builtin.command:
         argv: [snapper, -c, home, delete-config]
-      when: snapper_home.stat.exists
+        removes: /etc/snapper/configs/home
+      become: true
