@@ -4,9 +4,6 @@
 - name: Firewalld configuration
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/firewalld.yaml"
 
-- name: Snapper configuration
-  ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/snapper.yaml"
-
 - name: Git & ssh configuration
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/git_ssh.yaml"
 

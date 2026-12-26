@@ -2,7 +2,7 @@
 ansible_dir: "{{ playbook_dir }}/.."
 stow_pkgs_dir: "{{ ansible_dir }}/../stow"
 home_dir: "{{ ansible_facts['env']['HOME'] }}"
-machine: hp_laptop
+machine: ""
 
 # Firewalld
 wired_if: enp1s0
@@ -19,26 +19,26 @@ mihomo_stow_config: "{{ stow_pkgs_dir }}/mihomo/etc/mihomo/config.yaml"
 # Packages
 install_packages:
   # Base tools
-  - which
   - rsync
   - bat
   # Shell and terminal
   - alacritty
   # Sway desktop (sway ships swaybar and swaymsg)
-  - sway
+  - sway # (swaybar builtin)
   - mako
   - libnotify
   - brightnessctl
   - swayidle
-  - swaybg
   - swaylock
   - fuzzel
   - polkit-gnome
   - grim
   - slurp
-  - wl-clipboard
   - playerctl
   - power-profiles-daemon
+  # Package manager
+  - nix
+  # Audio
   - wireplumber
   - pipewire
   - pipewire-pulse
@@ -47,43 +47,28 @@ install_packages:
   - xdg-desktop-portal
   - xdg-desktop-portal-gtk
   - xdg-desktop-portal-wlr
-  # Input method
+  # Input method (Use qinjian's appimage:xiaohe shuangpin)
   - fcitx5-im
-  - fcitx5-rime
   # Editor and development
   - vim
-  - emacs-wayland
   - git
-  - base-devel
-  - gcc
-  - gdb
-  - make
-  - man
+  # man-pages
+  - man-db
   - man-pages
-  - rustup
   # Fonts
-  - ttf-jetbrains-mono
   - ttf-jetbrains-mono-nerd
   - ttf-iosevka-nerd
   # System tools
   - fastfetch
-  - btop
-  - rocm-smi-lib
   - openssh
-  - firefox
   - firewalld
-  - snapper
   # Login manager
   - greetd
   - greetd-tuigreet
-  # package manager
-  # - nix
   # Misc
   - stow
   - flatpak
-  - ripgrep
-  - distrobox
-  - docker
+  - distrobox # podman + distrobox for dev isolation
   - podman
 remove_packages:
   - ly
@@ -94,6 +79,7 @@ remove_packages:
   - waybar
   - swaync
   - swayosd
+  - swaybg  
   - sops
   - age
 
@@ -124,7 +110,6 @@ stow_user_packages:
   - alacritty
   - systemd_user_environment
   - fuzzel
-  - rime
   - bash
 stow_system_packages:
   - mihomo
