@@ -5,6 +5,13 @@ Deploy [[https://github.com/dockur/windows][dockur/windows]] with rootless Podma
 * Requirements
 
 - Podman with KVM (=/dev/kvm=)
+- China registry mirror for Docker Hub (see =misc/registries.conf=):
+
+#+begin_src sh
+mkdir -p ~/.config/containers
+cp misc/registries.conf ~/.config/containers/registries.conf
+#+end_src
+
 - A compose provider for =podman compose=, for example the Docker Compose plugin:
 
 #+begin_src sh
