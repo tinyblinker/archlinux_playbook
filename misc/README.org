@@ -1,0 +1,28 @@
+#+TITLE: Windows VM
+
+Deploy [[https://github.com/dockur/windows][dockur/windows]] with rootless Podman and a Docker Compose file.
+
+* Requirements
+
+- Podman with KVM (=/dev/kvm=)
+- A compose provider for =podman compose=, for example the Docker Compose plugin:
+
+#+begin_src sh
+mkdir -p ~/.docker/cli-plugins
+curl -fL -o ~/.docker/cli-plugins/docker-compose \
+  https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64
+chmod +x ~/.docker/cli-plugins/docker-compose
+#+end_src
+
+* Usage
+
+#+begin_src sh
+cd misc
+podman compose up -d
+podman compose logs -f
+podman compose down
+#+end_src
+
+- Web UI: http://127.0.0.1:8006
+- RDP: =127.0.0.1:3389=, user =Docker=, password =admin=
+- VM storage: =misc/windows= (untracked)
