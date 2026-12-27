@@ -41,3 +41,10 @@ podman compose down
 - Web UI: http://127.0.0.1:8006
 - RDP: =127.0.0.1:3389=, user =Docker=, password =admin=
 - VM storage: =misc/windows= (untracked)
+
+* Autostart
+
+#+begin_src sh
+loginctl enable-linger "$USER"
+systemctl --user enable --now podman-restart.service
+#+end_src
