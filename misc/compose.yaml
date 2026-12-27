@@ -5,6 +5,9 @@ services:
     environment:
       VERSION: "win11l"
       LANGUAGE: "Chinese"
+      REGION: "zh-CN"
+      KEYBOARD: "zh-CN"
+      TZ: "Asia/Shanghai"
     devices:
       - /dev/kvm
       - /dev/net/tun
