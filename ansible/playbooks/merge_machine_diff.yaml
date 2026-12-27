@@ -10,18 +10,17 @@
 
     - name: Deploy machine-specific configs
       ansible.builtin.file:
-        src: "{{ stow_pkgs_dir }}/{{ item.pkg }}/{{ item.src }}/{{ machine }}/{{ item.file }}"
+        # Keep the symlink relative so GNU stow can deploy it to ~/.config
+        src: "machines/{{ machine }}/{{ item.file }}"
         dest: "{{ stow_pkgs_dir }}/{{ item.pkg }}/{{ item.dest }}"
         force: true
         follow: false
         state: link
       loop:
         - pkg: sway
-          src: .config/sway/machines
           dest: .config/sway/machine.conf
           file: sway.conf
         - pkg: alacritty
-          src: .config/alacritty/machines
           dest: .config/alacritty/machine.toml
           file: alacritty.toml
 

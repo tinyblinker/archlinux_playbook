@@ -60,6 +60,8 @@ install_packages:
   # Login manager
   - greetd
   - greetd-tuigreet
+  # package manager->nix
+  - nix
   # Misc
   - stow
   - flatpak
@@ -92,8 +94,7 @@ systemd_system_services_enabled:
   - power-profiles-daemon.service
   - mihomo.service
   - greetd.service
-  - snapper-timeline.timer
-  - snapper-cleanup.timer
+  - nix-daemon.socket
 systemd_system_services_disabled:
   - seatd.service
 
@@ -109,3 +110,4 @@ stow_user_packages:
 stow_system_packages:
   - mihomo
   - greetd
+  - nix
