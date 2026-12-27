@@ -12,7 +12,15 @@ mkdir -p ~/.docker/cli-plugins
 curl -fL -o ~/.docker/cli-plugins/docker-compose \
   https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64
 chmod +x ~/.docker/cli-plugins/docker-compose
+systemctl --user enable --now podman.socket
 #+end_src
+
+* Configuration
+
+- Windows 11 LTSC (=VERSION=win11l=)
+- Simplified Chinese language (=LANGUAGE=Chinese=)
+- Chinese region and keyboard (=REGION=zh-CN=, =KEYBOARD=zh-CN=)
+- Shanghai timezone (=TZ=Asia/Shanghai=)
 
 * Usage
 
