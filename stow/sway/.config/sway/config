@@ -38,7 +38,7 @@ exec swayidle -w \
          timeout 300 'swaylock -f -c 000000' \
          timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
          before-sleep 'swaylock -f -c 000000'
-exec ~/.config/sway/scripts/osd-caps-lock.sh
+exec ~/.config/sway/scripts/osd.sh capslock-watch
 
 ### Input configuration
 #
@@ -145,19 +145,19 @@ bindsym $mod+r mode "resize"
 #
 # Utilities:
 #
-    bindsym --locked XF86AudioMute exec ~/.config/sway/scripts/osd-volume.sh mute
-    bindsym --locked XF86AudioLowerVolume exec ~/.config/sway/scripts/osd-volume.sh lower
-    bindsym --locked XF86AudioRaiseVolume exec ~/.config/sway/scripts/osd-volume.sh raise
-    bindsym --locked XF86AudioMicMute exec ~/.config/sway/scripts/osd-volume.sh mic-mute
+    bindsym --locked XF86AudioMute exec ~/.config/sway/scripts/osd.sh volume mute
+    bindsym --locked XF86AudioLowerVolume exec ~/.config/sway/scripts/osd.sh volume lower
+    bindsym --locked XF86AudioRaiseVolume exec ~/.config/sway/scripts/osd.sh volume raise
+    bindsym --locked XF86AudioMicMute exec ~/.config/sway/scripts/osd.sh volume mic-mute
 
-    bindsym --locked XF86AudioPlay exec ~/.config/sway/scripts/osd-media.sh play-pause
-    bindsym --locked XF86AudioPause exec ~/.config/sway/scripts/osd-media.sh play-pause
-    bindsym --locked XF86AudioPrev exec ~/.config/sway/scripts/osd-media.sh previous
-    bindsym --locked XF86AudioNext exec ~/.config/sway/scripts/osd-media.sh next
-    bindsym --locked XF86AudioStop exec ~/.config/sway/scripts/osd-media.sh stop
+    bindsym --locked XF86AudioPlay exec ~/.config/sway/scripts/osd.sh media play-pause
+    bindsym --locked XF86AudioPause exec ~/.config/sway/scripts/osd.sh media play-pause
+    bindsym --locked XF86AudioPrev exec ~/.config/sway/scripts/osd.sh media previous
+    bindsym --locked XF86AudioNext exec ~/.config/sway/scripts/osd.sh media next
+    bindsym --locked XF86AudioStop exec ~/.config/sway/scripts/osd.sh media stop
 
-    bindsym --locked XF86MonBrightnessDown exec ~/.config/sway/scripts/osd-brightness.sh -3
-    bindsym --locked XF86MonBrightnessUp exec ~/.config/sway/scripts/osd-brightness.sh +3
+    bindsym --locked XF86MonBrightnessDown exec ~/.config/sway/scripts/osd.sh brightness -3
+    bindsym --locked XF86MonBrightnessUp exec ~/.config/sway/scripts/osd.sh brightness +3
 
     bindsym Print exec grim -g "$(slurp)" "$HOME/Pictures/screenshot_$(date +%Y%m%d_%H%M%S).png"
 
