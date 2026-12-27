@@ -172,6 +172,7 @@ bar {
     height 30
     font pango:JetBrainsMono Nerd Font Bold 14
     status_command ~/.config/sway/scripts/swaybar-status.sh
+    swaybar_command /home/tinyblinker/.local/bin/swaybar-tray-left
     tray_output *
 
     colors {
