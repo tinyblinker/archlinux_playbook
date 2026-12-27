@@ -1,0 +1,23 @@
+- name: Flatpak configuration
+  hosts: myhosts
+  tasks:
+    - name: Add Flathub remote
+      ansible.builtin.command:
+        argv:
+          - flatpak
+          - remote-add
+          - --system
+          - --if-not-exists
+          - flathub
+          - https://dl.flathub.org/repo/flathub.flatpakrepo
+      become: true
+
+    - name: Point Flathub at CERNET mirror
+      ansible.builtin.command:
+        argv:
+          - flatpak
+          - remote-modify
+          - --system
+          - flathub
+          - --url=https://mirrors.cernet.edu.cn/flathub
+      become: true

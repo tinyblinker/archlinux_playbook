@@ -1,6 +1,9 @@
 - name: Install & Remove packages
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/packages.yaml"
 
+- name: Flatpak configuration
+  ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/flatpak.yaml"
+
 - name: Firewalld configuration
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/firewalld.yaml"
 
