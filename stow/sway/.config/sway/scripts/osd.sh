@@ -88,15 +88,20 @@ adjust_volume() {
 
 media_control() {
     local action="${1:-play-pause}" status title artist album art state icon
-    local art_path="" cache_dir body
+    local art_path="" remote_art="" cache_dir body text
 
     command -v playerctl >/dev/null 2>&1 || exit 0
-    playerctl "$action" >/dev/null 2>&1 || exit 0
+    if ! playerctl "$action" >/dev/null 2>&1; then
+        if [ -z "$(playerctl -l 2>/dev/null)" ]; then
+            show_osd "Media" "No media player" "media-playback-stop" 1200
+        fi
+        return 0
+    fi
     sleep 0.1
 
     status=$(playerctl status 2>/dev/null || true)
     if [ -z "$status" ] || [ "$status" = "Stopped" ]; then
-        show_osd "Media" "Stopped" "media-playback-stop" 1800
+        show_osd "Media" "Stopped" "media-playback-stop" 1200
         return 0
     fi
 
@@ -125,12 +130,7 @@ media_control() {
             art_path="${art#file://}"
             ;;
         http://*|https://*)
-            if command -v curl >/dev/null 2>&1; then
-                cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/sway-media-art"
-                mkdir -p "$cache_dir"
-                art_path="$cache_dir/current"
-                curl -fsSL --max-time 2 "$art" -o "$art_path" 2>/dev/null || art_path=""
-            fi
+            remote_art="$art"
             ;;
         *)
             art_path="$art"
@@ -145,8 +145,18 @@ media_control() {
     if [ -n "$album" ]; then
         body="${body:+$body - }$album"
     fi
+    text="${title:-Unknown title}${body:+$'\n'$body}"
 
-    show_osd "Media - $state" "${title:-Unknown title}${body:+$'\n'$body}" "$icon" 1800
+    show_osd "Media - $state" "$text" "$icon" 1800
+
+    if [ -n "$remote_art" ] && command -v curl >/dev/null 2>&1; then
+        cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/sway-media-art"
+        mkdir -p "$cache_dir"
+        art_path="$cache_dir/current"
+        if curl -fsSL --connect-timeout 1 --max-time 1 "$remote_art" -o "$art_path" 2>/dev/null; then
+            show_osd "Media - $state" "$text" "$art_path" 1800
+        fi
+    fi
 }
 
 watch_capslock() {
