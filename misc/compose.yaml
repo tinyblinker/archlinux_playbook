@@ -3,7 +3,7 @@ services:
     image: docker.io/dockurr/windows:latest
     container_name: windows
     environment:
-      VERSION: "11"
+      VERSION: "win11l"
     devices:
       - /dev/kvm
       - /dev/net/tun
