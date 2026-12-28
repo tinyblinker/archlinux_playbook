@@ -172,8 +172,7 @@ bar {
     height 30
     font pango:JetBrainsMono Nerd Font Bold 14
     status_command ~/.config/sway/scripts/swaybar-status.sh
-    # Patched swaybar: tray left of status, divider before PPD, centered time
-    swaybar_command /home/tinyblinker/.local/bin/swaybar-tray-left
+    icon_theme Adwaita
     tray_output *
 
     colors {
