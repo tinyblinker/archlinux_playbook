@@ -22,6 +22,7 @@ install_packages:
   - alacritty
   # Sway desktop (sway ships swaybar and swaymsg)
   - sway # (swaybar builtin)
+  - swaybg
   - mako
   - libnotify
   - brightnessctl
@@ -76,7 +77,6 @@ remove_packages:
   - waybar
   - swaync
   - swayosd
-  - swaybg  
   - sops
   - age
 
