@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Minimal swaybar status command (i3bar JSON protocol):
-# power profile, CPU/RAM, time, and sleep inhibitor (click to toggle).
+# power profile, CPU/RAM, volume/mic, time, and sleep inhibitor (click to toggle).
 set -u
 
 pid_file="${XDG_RUNTIME_DIR:-/tmp}/swaybar-sleep-inhibitor.pid"
@@ -59,6 +59,29 @@ memory_usage() {
         }' /proc/meminfo
 }
 
+volume_status() {
+    local state value
+    command -v wpctl >/dev/null 2>&1 || { printf 'N/A'; return; }
+    state=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null) || { printf 'N/A'; return; }
+    if [[ "$state" == *MUTED* ]]; then
+        printf 'MUTE'
+        return
+    fi
+    value=$(awk '{printf "%d", $2 * 100}' <<< "$state")
+    printf '%s%%' "${value:-0}"
+}
+
+mic_status() {
+    local state
+    command -v wpctl >/dev/null 2>&1 || { printf 'N/A'; return; }
+    state=$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null) || { printf 'N/A'; return; }
+    if [[ "$state" == *MUTED* ]]; then
+        printf 'OFF'
+    else
+        printf 'ON'
+    fi
+}
+
 read -r prev_total prev_idle <<< "$(cpu_sample)"
 prev_total=${prev_total:-0}
 prev_idle=${prev_idle:-0}
@@ -108,6 +131,8 @@ while :; do
     prev_total=$total
     prev_idle=$idle
     ram=$(memory_usage)
+    volume=$(volume_status)
+    mic=$(mic_status)
 
     profile=$(powerprofilesctl get 2>/dev/null || true)
     case "$profile" in
@@ -123,6 +148,6 @@ while :; do
         sleep_label="SLEEP:OFF"
     fi
 
-    printf '[{"name":"power","full_text":"PPD:%s"},{"name":"cpu","full_text":"CPU:%s%%"},{"name":"memory","full_text":"RAM:%s%%"},{"name":"time","full_text":"%s"},{"name":"inhibitor","full_text":"%s"}],\n' \
-        "$profile_label" "$cpu" "$ram" "$(date +%H:%M)" "$sleep_label"
+    printf '[{"name":"power","full_text":"PPD:%s"},{"name":"cpu","full_text":"CPU:%s%%"},{"name":"memory","full_text":"RAM:%s%%"},{"name":"volume","full_text":"VOL:%s"},{"name":"mic","full_text":"MIC:%s"},{"name":"time","full_text":"%s"},{"name":"inhibitor","full_text":"%s"}],\n' \
+        "$profile_label" "$cpu" "$ram" "$volume" "$mic" "$(date +%H:%M)" "$sleep_label"
 done
