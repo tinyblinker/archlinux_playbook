@@ -19,7 +19,7 @@ font pango:JetbrainsMono Nerd Font Bold 14
 
 ### Output configuration
 #
-output * bg /usr/share/backgrounds/sway/Sway_Wallpaper_Blue_1920x1080.png fill #282828
+output * bg ~/Pictures/wallpaper.png fill #282828
 
 #
 # Example configuration:
