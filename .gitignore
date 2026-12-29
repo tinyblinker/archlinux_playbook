@@ -3,10 +3,6 @@
 /ansible/secrets/*
 !/ansible/secrets/.gitkeep
 
-# Generated selected machine profiles
-/stow/sway/.config/sway/machine.conf
-/stow/alacritty/.config/alacritty/machine.toml
-
 # Systemd user enablement links
 /stow/systemd/.config/systemd/user/sway-session.target.wants/
 

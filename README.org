@@ -27,13 +27,6 @@ cd ansible
 ansible-playbook -i inventory.ini playbook.yaml
 #+end_src
 
-Mini PC:
-
-#+begin_src sh
-cd ansible
-ansible-playbook -i inventory.ini playbook.yaml -e machine=mini_pc
-#+end_src
-
 * Validate
 
 #+begin_src sh
