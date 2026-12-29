@@ -13,8 +13,8 @@
 - name: Render mihomo configuration to stow/
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/mihomo.yaml"
 
-- name: Merge machine-specific profiles to stow/
-  ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/merge_machine_diff.yaml"
+- name: Render greetd configuration to stow/
+  ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/greetd.yaml"
 
 - name: Deploy all the GNU stow pkgs
   ansible.builtin.import_playbook: "{{ playbook_dir }}/playbooks/stow.yaml"
