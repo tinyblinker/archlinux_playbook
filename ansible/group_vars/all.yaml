@@ -42,8 +42,7 @@ install_packages:
   - xdg-desktop-portal
   - xdg-desktop-portal-gtk
   - xdg-desktop-portal-wlr
-  # Input method (Use qinjian's appimage:xiaohe shuangpin)
-  - fcitx5-im
+  # Input method (Use qinjian's appimage:xiaohe shuangpin!!!)
   # Editor and development
   - vim
   - git
@@ -81,7 +80,6 @@ remove_packages:
 # *_enabled: enabled and started (--now)
 # *_disabled: disabled and stopped (--now)
 systemd_user_services_enabled:
-  - fcitx5.service
   - polkit-gnome-authentication-agent-1.service
   - mako.service
 systemd_user_services_disabled: []
