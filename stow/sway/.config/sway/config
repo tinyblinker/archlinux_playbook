@@ -163,7 +163,6 @@ bindsym $mod+r mode "resize"
     bindsym Print exec grim -g "$(slurp)" "$HOME/Pictures/screenshot_$(date +%Y%m%d_%H%M%S).png"
 
     # mako
-    bindsym $mod+n exec ~/.config/sway/scripts/sway-helper.sh history
     bindsym $mod+Shift+n exec makoctl dismiss --all
 
 ### Status bar

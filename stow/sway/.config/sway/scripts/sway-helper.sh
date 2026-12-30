@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# One helper script for sway.
-# Usage:
-#   sway-helper.sh session     run sway and stop the user target after it exits
-#   sway-helper.sh pre-start   copy the display environment to systemd
-#   sway-helper.sh osd ...     show on-screen display for sound, light, media, caps lock
-#   sway-helper.sh history     choose an old notification and show it again
-#   sway-helper.sh bar         print the swaybar status in i3bar JSON format
+# Small helper for sway and swaybar.
+#
+# Commands:
+#   session    Run sway, then stop the sway systemd user target.
+#   pre-start  Copy display variables to systemd and start session targets.
+#   osd ...    Show on-screen display for brightness, volume, media, Caps Lock.
+#   bar        Print the swaybar status line as i3bar JSON.
 set -u
 
 # --- Session ---
@@ -13,48 +13,42 @@ set -u
 # Run sway as the login session.
 run_session() {
     sway
-    # Stop the sway user target when sway exits.
+    # The sway session is over, so stop its systemd target.
     systemctl --user stop sway-session.target
 }
 
 # --- Pre-start ---
 
-# Copy display variables to the systemd user session.
+# Give systemd and D-Bus the display variables from sway.
 sync_environment() {
-    # Sway does not set these variables for systemd user services.
     systemctl --user set-environment XDG_CURRENT_DESKTOP=sway
-    systemctl --user import-environment DISPLAY \
-                                        SWAYSOCK \
-                                        WAYLAND_DISPLAY \
-                                        XDG_CURRENT_DESKTOP
+    systemctl --user import-environment \
+        DISPLAY SWAYSOCK WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
 
-    # Also tell D-Bus about the display environment.
+    # Also tell D-Bus about the display variables.
     if command -v dbus-update-activation-environment >/dev/null 2>&1; then
-        dbus-update-activation-environment --systemd DISPLAY \
-                                                     SWAYSOCK \
-                                                     XDG_CURRENT_DESKTOP=sway \
-                                                     WAYLAND_DISPLAY
+        dbus-update-activation-environment --systemd \
+            DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP=sway WAYLAND_DISPLAY
     fi
 
     systemctl --user start sway-session.target
     systemctl --user start sway-xdg-autostart.target
 }
 
-# --- OSD ---
+# --- On-screen display (OSD) ---
 
 osd_id_file="${XDG_RUNTIME_DIR:-/tmp}/sway-osd.id"
 
-# Show an OSD notification. Replace the last one if it still exists.
+# Show a short notification. Replace the last OSD if it still exists.
 show_osd() {
     local summary="$1" body="$2" icon="${3:-}" timeout="${4:-1200}" hint="${5:-}"
     local replace_id=0 id
     local -a args=(-a osd -u low -t "$timeout" -p)
 
+    # Read the last notification id, and keep it only if it is a number.
     if [ -r "$osd_id_file" ]; then
-        replace_id=$(cat "$osd_id_file" 2>/dev/null || true)
-        case "$replace_id" in
-            ''|*[!0-9]*) replace_id=0 ;;
-        esac
+        read -r replace_id < "$osd_id_file" || replace_id=0
+        [[ "$replace_id" =~ ^[0-9]+$ ]] || replace_id=0
     fi
     args+=(-r "$replace_id")
 
@@ -65,34 +59,32 @@ show_osd() {
     [ -n "$id" ] && printf '%s\n' "$id" > "$osd_id_file"
 }
 
-# Change screen brightness and show its level.
+# Change the screen brightness and show the new level.
 adjust_brightness() {
     local delta="${1:-+3}" pct
 
-    command -v brightnessctl >/dev/null 2>&1 || exit 0
-    case "$delta" in
-        +[0-9]%|-[0-9]%|+[0-9]|-[0-9]) ;;
-        *)
-            echo "usage: $0 osd brightness <+3|-3>" >&2
-            exit 1
-            ;;
-    esac
+    command -v brightnessctl >/dev/null 2>&1 || return 0
+    if [[ ! "$delta" =~ ^[+-][0-9]+%?$ ]]; then
+        echo "usage: $0 osd brightness <+3|-3>" >&2
+        return 1
+    fi
 
-    brightnessctl set -- "${delta}%" >/dev/null 2>&1 || exit 0
+    brightnessctl set -- "${delta}%" >/dev/null 2>&1 || return 0
     pct=$(brightnessctl -m 2>/dev/null | cut -d, -f4 | tr -d '%')
     pct=${pct:-0}
     show_osd "Brightness" "${pct}%" "" 1200 "int:value:${pct}"
 }
 
-# Change volume or toggle the microphone mute and show the result.
+# Change the volume, or toggle the microphone mute, and show the result.
 adjust_volume() {
     local action="${1:-raise}" target state value title body
 
-    command -v wpctl >/dev/null 2>&1 || exit 0
+    command -v wpctl >/dev/null 2>&1 || return 0
+
     case "$action" in
         mic-mute)
             target="@DEFAULT_AUDIO_SOURCE@"
-            wpctl set-mute "$target" toggle >/dev/null 2>&1 || exit 0
+            wpctl set-mute "$target" toggle >/dev/null 2>&1 || return 0
             state=$(wpctl get-volume "$target" 2>/dev/null || true)
             title="Microphone"
             if [[ "$state" == *MUTED* ]]; then
@@ -106,10 +98,11 @@ adjust_volume() {
         raise|lower|mute)
             target="@DEFAULT_AUDIO_SINK@"
             case "$action" in
-                raise) wpctl set-volume "$target" "3%+" >/dev/null 2>&1 || exit 0 ;;
-                lower) wpctl set-volume "$target" "3%-" >/dev/null 2>&1 || exit 0 ;;
-                mute)  wpctl set-mute "$target" toggle >/dev/null 2>&1 || exit 0 ;;
-            esac
+                raise) wpctl set-volume "$target" "3%+" ;;
+                lower) wpctl set-volume "$target" "3%-" ;;
+                mute)  wpctl set-mute "$target" toggle ;;
+            esac >/dev/null 2>&1 || return 0
+
             state=$(wpctl get-volume "$target" 2>/dev/null || true)
             value=$(awk '{printf "%d", $2 * 100}' <<< "$state")
             value=${value:-0}
@@ -122,7 +115,7 @@ adjust_volume() {
             ;;
         *)
             echo "usage: $0 osd volume <raise|lower|mute>" >&2
-            exit 1
+            return 1
             ;;
     esac
 
@@ -134,8 +127,10 @@ media_control() {
     local action="${1:-play-pause}" status title artist album art state icon
     local art_path="" remote_art="" cache_dir body text
 
-    command -v playerctl >/dev/null 2>&1 || exit 0
+    command -v playerctl >/dev/null 2>&1 || return 0
+
     if ! playerctl "$action" >/dev/null 2>&1; then
+        # Only warn when there is no player at all.
         if [ -z "$(playerctl -l 2>/dev/null)" ]; then
             show_osd "Media" "No media player" "media-playback-stop" 1200
         fi
@@ -154,21 +149,19 @@ media_control() {
     album=$(playerctl metadata --format '{{album}}' 2>/dev/null || true)
     art=$(playerctl metadata --format '{{mpris:artUrl}}' 2>/dev/null || true)
 
-    case "$status" in
-        Playing)
-            state="Playing"
-            icon="media-playback-start"
-            ;;
-        Paused)
-            state="Paused"
-            icon="media-playback-pause"
-            ;;
-        *)
-            state="$status"
-            icon="audio-x-generic"
-            ;;
-    esac
+    # Pick a short state name and a fallback icon.
+    if [ "$status" = "Playing" ]; then
+        state="Playing"
+        icon="media-playback-start"
+    elif [ "$status" = "Paused" ]; then
+        state="Paused"
+        icon="media-playback-pause"
+    else
+        state="$status"
+        icon="audio-x-generic"
+    fi
 
+    # Art can be a local file, a file:// URL, or a remote URL.
     case "$art" in
         file://*)
             art_path="${art#file://}"
@@ -186,14 +179,12 @@ media_control() {
     fi
 
     body="$artist"
-    if [ -n "$album" ]; then
-        body="${body:+$body - }$album"
-    fi
+    [ -n "$album" ] && body="${body:+$body - }$album"
     text="${title:-Unknown title}${body:+$'\n'$body}"
 
     show_osd "Media - $state" "$text" "$icon" 1800
 
-    # Try to show remote cover art from a temporary download.
+    # For remote art, try a fast download to the cache, then show it.
     if [ -n "$remote_art" ] && command -v curl >/dev/null 2>&1; then
         cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/sway-media-art"
         mkdir -p "$cache_dir"
@@ -204,22 +195,25 @@ media_control() {
     fi
 }
 
-# Watch Caps Lock LEDs and show their state.
+# Watch the Caps Lock LED files and show when the state changes.
 watch_capslock() {
-    declare -A last=()
+    local -A last=()
     local file value changed state message
 
     while :; do
         changed=0
         state=0
+
         for file in /sys/class/leds/*::capslock/brightness; do
             [ -r "$file" ] || continue
-            value=$(cat "$file" 2>/dev/null) || continue
-            if [ -n "${last[$file]+x}" ] && [ "${last[$file]}" != "$value" ]; then
+            read -r value < "$file" 2>/dev/null || continue
+
+            # Notify only after we have seen a change from the old value.
+            if [[ -n "${last[$file]+x}" && "${last[$file]}" != "$value" ]]; then
                 changed=1
                 state="$value"
             fi
-            last[$file]="$value"
+            last["$file"]="$value"
         done
 
         if [ "$changed" -eq 1 ]; then
@@ -235,7 +229,7 @@ watch_capslock() {
     done
 }
 
-# Run an OSD action.
+# Run one OSD action from the command line.
 run_osd() {
     case "${1:-}" in
         brightness)
@@ -258,117 +252,9 @@ run_osd() {
             ;;
         *)
             echo "usage: $0 osd {brightness <+3|-3>|volume <raise|lower|mute>|mic-mute|media <play-pause|previous|next|stop>|capslock-watch}" >&2
-            exit 1
+            return 1
             ;;
     esac
-}
-
-# --- Notification history ---
-
-# Show mako notification history in fuzzel, then show the chosen one again.
-run_history() {
-    command -v makoctl >/dev/null 2>&1 || return 0
-    command -v fuzzel >/dev/null 2>&1 || return 0
-    command -v notify-send >/dev/null 2>&1 || return 0
-    command -v python3 >/dev/null 2>&1 || return 0
-
-    python3 - <<'PY'
-import json
-import subprocess
-import sys
-
-
-def field(entry, *names):
-    for name in names:
-        value = entry.get(name)
-        if value not in (None, ""):
-            return value
-    return ""
-
-
-def clean(value):
-    return " ".join(str(value).split())
-
-
-# Read the notification history as JSON.
-try:
-    raw = subprocess.check_output(
-        ["makoctl", "history", "-j"],
-        text=True,
-        stderr=subprocess.DEVNULL,
-    )
-    entries = json.loads(raw)
-except Exception:
-    sys.exit(0)
-
-if isinstance(entries, dict):
-    for key in ("notifications", "history", "items"):
-        if isinstance(entries.get(key), list):
-            entries = entries[key]
-            break
-
-if not isinstance(entries, list):
-    sys.exit(0)
-
-entries = [entry for entry in entries if isinstance(entry, dict)]
-if not entries:
-    sys.exit(0)
-
-# Make one short line for each notification.
-labels = []
-for index, entry in enumerate(entries, 1):
-    app = clean(field(entry, "app-name", "app_name", "appName"))
-    summary = clean(field(entry, "summary", "title"))
-    body = clean(field(entry, "body", "message"))
-    parts = []
-    if app:
-        parts.append(f"[{app}]")
-    if summary:
-        parts.append(summary)
-    if body:
-        parts.append(f"- {body}")
-    label = " ".join(parts) or "(notification)"
-    labels.append(f"{index}. {label}")
-
-# Ask fuzzel which notification to show again.
-try:
-    result = subprocess.run(
-        ["fuzzel", "--dmenu", "--prompt=History > "],
-        input="\n".join(labels) + "\n",
-        text=True,
-        capture_output=True,
-    )
-except Exception:
-    sys.exit(0)
-
-if result.returncode != 0 or not result.stdout.strip():
-    sys.exit(0)
-
-try:
-    selected = int(result.stdout.strip().split(".", 1)[0]) - 1
-except ValueError:
-    sys.exit(0)
-
-if selected < 0 or selected >= len(entries):
-    sys.exit(0)
-
-# Show the selected notification again with the same details.
-entry = entries[selected]
-summary = str(field(entry, "summary", "title") or "(no summary)")
-body = str(field(entry, "body", "message") or "")
-app = str(field(entry, "app-name", "app_name", "appName") or "history")
-urgency = str(field(entry, "urgency", "level") or "normal").lower()
-if urgency not in ("low", "normal", "critical"):
-    urgency = "normal"
-icon = str(field(entry, "app-icon", "app_icon", "icon", "icon_name") or "")
-
-command = ["notify-send", "-a", app, "-u", urgency]
-if icon:
-    command.extend(["-i", icon])
-command.extend([summary, body])
-
-subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-PY
 }
 
 # --- Swaybar status ---
@@ -376,7 +262,7 @@ PY
 pid_file="${XDG_RUNTIME_DIR:-/tmp}/swaybar-sleep-inhibitor.pid"
 reader_pid=""
 
-# Check if the sleep inhibitor process is running.
+# Check if the sleep inhibitor process is still running.
 inhibitor_active() {
     [ -f "$pid_file" ] || return 1
     local pid
@@ -384,16 +270,21 @@ inhibitor_active() {
     kill -0 "$pid" 2>/dev/null
 }
 
+# Stop the sleep inhibitor and remove its pid file.
+stop_inhibitor() {
+    local pid
+    pid=$(cat "$pid_file" 2>/dev/null || true)
+    if [ -n "$pid" ]; then
+        pkill -TERM -P "$pid" 2>/dev/null || true
+        kill -TERM "$pid" 2>/dev/null || true
+    fi
+    rm -f "$pid_file"
+}
+
 # Turn the sleep inhibitor on or off.
 toggle_inhibitor() {
     if inhibitor_active; then
-        local pid
-        pid=$(cat "$pid_file" 2>/dev/null || true)
-        if [ -n "$pid" ]; then
-            pkill -TERM -P "$pid" 2>/dev/null || true
-            kill -TERM "$pid" 2>/dev/null || true
-        fi
-        rm -f "$pid_file"
+        stop_inhibitor
     else
         systemd-inhibit \
             --what=idle:sleep \
@@ -428,11 +319,12 @@ cpu_sample() {
 
 # Read the memory usage percentage from /proc/meminfo.
 memory_usage() {
-    awk '/^MemTotal:/ { total = $2 } /^MemAvailable:/ { available = $2 }
-        END {
-            if (total > 0) printf "%d", (total - available) * 100 / total
-            else printf "0"
-        }' /proc/meminfo
+    awk '/^MemTotal:/ { total = $2 }
+         /^MemAvailable:/ { available = $2 }
+         END {
+             if (total > 0) printf "%d", (total - available) * 100 / total
+             else printf "0"
+         }' /proc/meminfo
 }
 
 # Show the volume level, or MUTE when muted.
@@ -440,10 +332,12 @@ volume_status() {
     local state value
     command -v wpctl >/dev/null 2>&1 || { printf 'N/A'; return; }
     state=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null) || { printf 'N/A'; return; }
+
     if [[ "$state" == *MUTED* ]]; then
         printf 'MUTE'
         return
     fi
+
     value=$(awk '{printf "%d", $2 * 100}' <<< "$state")
     printf '%s%%' "${value:-0}"
 }
@@ -453,6 +347,7 @@ mic_status() {
     local state
     command -v wpctl >/dev/null 2>&1 || { printf 'N/A'; return; }
     state=$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null) || { printf 'N/A'; return; }
+
     if [[ "$state" == *MUTED* ]]; then
         printf 'OFF'
     else
@@ -460,24 +355,18 @@ mic_status() {
     fi
 }
 
-# Stop the bar helpers when the status command exits.
+# Clean up background helpers when the bar stops.
 bar_cleanup() {
     [ -n "$reader_pid" ] && kill "$reader_pid" 2>/dev/null || true
     if inhibitor_active; then
-        local pid
-        pid=$(cat "$pid_file" 2>/dev/null || true)
-        if [ -n "$pid" ]; then
-            pkill -TERM -P "$pid" 2>/dev/null || true
-            kill -TERM "$pid" 2>/dev/null || true
-        fi
-        rm -f "$pid_file"
+        stop_inhibitor
     fi
 }
 
 # Print the swaybar status forever.
 run_bar() {
     local prev_total prev_idle total idle delta_total delta_idle cpu ram
-    local volume mic profile profile_label sleep_label
+    local volume mic profile profile_label inhibit_label
 
     read -r prev_total prev_idle <<< "$(cpu_sample)"
     prev_total=${prev_total:-0}
@@ -486,18 +375,19 @@ run_bar() {
     trap bar_cleanup EXIT
     trap "exit 0" TERM INT
 
-    # Read click events from swaybar in the background.
+    # Swaybar sends click events as JSON on stdin.
+    # Read them in the background and run the matching action.
     (
         while IFS= read -r event; do
-            case "$event" in
-                *'"name":"inhibitor"'*) toggle_inhibitor ;;
-                *'"name":"power"'*)     cycle_power_profile ;;
-                *'"name":"cpu"'*|*'"name":"memory"'*)
-                    alacritty -e btop >/dev/null 2>&1 &
-                    ;;
-            esac
+            # Example: {"name": "inhibitor", ...}
+            if [[ "$event" =~ \"name\"[[:space:]]*:[[:space:]]*\"([^\"]+)\" ]]; then
+                case "${BASH_REMATCH[1]}" in
+                    inhibitor) toggle_inhibitor ;;
+                    power)     cycle_power_profile ;;
+                esac
+            fi
         done
-    ) &
+    ) <&0 &
     reader_pid=$!
 
     printf '{"version":1,"click_events":true}\n[\n'
@@ -505,6 +395,7 @@ run_bar() {
     while :; do
         sleep 1
 
+        # CPU usage since the last sample.
         read -r total idle <<< "$(cpu_sample)"
         delta_total=$((total - prev_total))
         delta_idle=$((idle - prev_idle))
@@ -520,6 +411,7 @@ run_bar() {
         volume=$(volume_status)
         mic=$(mic_status)
 
+        # Short names for the power profiles.
         profile=$(powerprofilesctl get 2>/dev/null || true)
         case "$profile" in
             performance) profile_label="PERF" ;;
@@ -529,13 +421,14 @@ run_bar() {
         esac
 
         if inhibitor_active; then
-            sleep_label="SLEEP:ON"
+            inhibit_label="INHI_SLEEP:ON"
         else
-            sleep_label="SLEEP:OFF"
+            inhibit_label="INHI_SLEEP:OFF"
         fi
 
-        printf '[{"name":"power","full_text":"PPD:%s"},{"name":"cpu","full_text":"CPU:%s%%"},{"name":"memory","full_text":"RAM:%s%%"},{"name":"volume","full_text":"VOL:%s"},{"name":"mic","full_text":"MIC:%s"},{"name":"time","full_text":"%s"},{"name":"inhibitor","full_text":"%s"}],\n' \
-            "$profile_label" "$cpu" "$ram" "$volume" "$mic" "$(date +%H:%M)" "$sleep_label"
+        # Blocks with a name are clickable. CPU and RAM have no name.
+        printf '[{"name":"power","full_text":"PPD:%s"},{"full_text":"CPU:%s%%"},{"full_text":"RAM:%s%%"},{"name":"volume","full_text":"VOL:%s"},{"name":"mic","full_text":"MIC:%s"},{"name":"time","full_text":"%s"},{"name":"inhibitor","full_text":"%s"}],\n' \
+            "$profile_label" "$cpu" "$ram" "$volume" "$mic" "$(date +%H:%M)" "$inhibit_label"
     done
 }
 
@@ -552,14 +445,11 @@ case "${1:-}" in
         shift
         run_osd "$@"
         ;;
-    history)
-        run_history
-        ;;
     bar)
         run_bar
         ;;
     *)
-        echo "usage: $0 {session|pre-start|osd <action>|history|bar}" >&2
+        echo "usage: $0 {session|pre-start|osd <action>|bar}" >&2
         exit 1
         ;;
 esac
