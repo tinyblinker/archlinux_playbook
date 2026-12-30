@@ -42,7 +42,8 @@ install_packages:
   - xdg-desktop-portal
   - xdg-desktop-portal-gtk
   - xdg-desktop-portal-wlr
-  # Input method (Use qinjian's appimage:xiaohe shuangpin!!!)
+  # Input method (Use qinjian's appimage with fcitx5-im installed:xiaohe shuangpin!!!)
+  - fcitx5-im
   # Editor and development
   - vim
   - git
