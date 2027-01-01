@@ -8,6 +8,8 @@ services:
       REGION: "zh-CN"
       KEYBOARD: "zh-CN"
       TZ: "Asia/Shanghai"
+      RAM_SIZE: "8G"    
+      CPU_CORES: "6"
     devices:
       - /dev/kvm
       - /dev/net/tun
