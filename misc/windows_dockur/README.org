@@ -1,0 +1,47 @@
+#+TITLE: Windows VM
+
+Deploy [[https://github.com/dockur/windows][dockur/windows]] with Docker and a Docker Compose file.
+
+* Requirements
+
+- Docker with KVM (=/dev/kvm=)
+- Docker Compose plugin (=docker compose=)
+- China registry mirror for Docker Hub (see =misc/windows_dockur/daemon.json=):
+
+#+begin_src sh
+sudo mkdir -p /etc/docker
+sudo cp misc/windows_dockur/daemon.json /etc/docker/daemon.json
+sudo systemctl enable --now docker.service
+sudo systemctl restart docker.service
+#+end_src
+
+- Optional: run Docker without sudo (re-login afterwards):
+
+#+begin_src sh
+sudo usermod -aG docker "$USER"
+#+end_src
+
+* Configuration
+
+- Windows 11 LTSC (=VERSION=win11l=)
+- Simplified Chinese language (=LANGUAGE=Chinese=)
+- Chinese region and keyboard (=REGION=zh-CN=, =KEYBOARD=zh-CN=)
+- Shanghai timezone (=TZ=Asia/Shanghai=)
+- Ports bound to =127.0.0.1= only
+
+* Usage
+
+Start manually (no autostart on login):
+
+#+begin_src sh
+cd misc/windows_dockur
+docker compose up -d
+docker compose logs -f
+docker compose down
+#+end_src
+
+- Web UI: http://127.0.0.1:8006
+- RDP: =./rdp.sh= or =127.0.0.1:3389=, user =Docker=, password =admin=
+  - The RDP certificate is trusted on first use (=/cert:tofu=). If the VM is
+    reinstalled, remove the stored certificate from FreeRDP's known hosts.
+- VM storage: =misc/windows_dockur/windows= (untracked)

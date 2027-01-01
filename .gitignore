@@ -14,7 +14,7 @@
 
 # Runtime files
 /pkgs/
-/misc/windows/
+/misc/windows_dockur/windows/
 /stow/rime/.local/share/fcitx5/rime/build/
 /stow/rime/.local/share/fcitx5/rime/installation.yaml
 /stow/rime/.local/share/fcitx5/rime/luna_pinyin.userdb/
