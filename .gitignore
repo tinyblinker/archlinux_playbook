@@ -9,9 +9,6 @@
 # Rendered mihomo config (contains secrets from Ansible Vault)
 /stow/mihomo/etc/mihomo/config.yaml
 
-# Rendered greetd config
-/stow/greetd/etc/greetd/config.toml
-
 # Runtime files
 /pkgs/
 /misc/windows_dockur/windows/

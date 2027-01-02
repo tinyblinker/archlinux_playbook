@@ -58,15 +58,15 @@ install_packages:
   - openssh
   - firewalld
   # Login manager
-  - greetd
-  - greetd-tuigreet
+  - ly
   # Misc
   - stow
   - flatpak
   - distrobox # podman + distrobox for dev isolation
   - podman
 remove_packages:
-  - ly
+  - greetd
+  - greetd-tuigreet
   - firefox
   - foot
   - wmenu
@@ -89,7 +89,7 @@ systemd_system_services_enabled:
   - firewalld.service
   - power-profiles-daemon.service
   - mihomo.service
-  - greetd.service
+  - ly@tty1.service
 systemd_system_services_disabled:
   - seatd.service
 
@@ -104,4 +104,4 @@ stow_user_packages:
   - bash
 stow_system_packages:
   - mihomo
-  - greetd
+  - ly

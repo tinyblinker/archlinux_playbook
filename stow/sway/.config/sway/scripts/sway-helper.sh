@@ -2,20 +2,10 @@
 # Small helper for sway and swaybar.
 #
 # Commands:
-#   session    Run sway, then stop the sway systemd user target.
 #   pre-start  Copy display variables to systemd and start session targets.
 #   osd ...    Show on-screen display for brightness, volume, media, Caps Lock.
 #   bar        Print the swaybar status line as i3bar JSON.
 set -u
-
-# --- Session ---
-
-# Run sway as the login session.
-run_session() {
-    sway
-    # The sway session is over, so stop its systemd target.
-    systemctl --user stop sway-session.target
-}
 
 # --- Pre-start ---
 
@@ -435,9 +425,6 @@ run_bar() {
 # --- Main ---
 
 case "${1:-}" in
-    session)
-        run_session
-        ;;
     pre-start)
         sync_environment
         ;;
@@ -449,7 +436,7 @@ case "${1:-}" in
         run_bar
         ;;
     *)
-        echo "usage: $0 {session|pre-start|osd <action>|bar}" >&2
+        echo "usage: $0 {pre-start|osd <action>|bar}" >&2
         exit 1
         ;;
 esac
